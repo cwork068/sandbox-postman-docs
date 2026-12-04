@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://schema.buildwithfern.dev/docs-yml.json
+
+instances:
+  # TODO: replace with your existing site's address (Fern Dashboard > your site > Overview).
+  # If this does not match the live site, publishing creates a NEW site instead of updating it.
+  - url: YOUR-SITE.docs.buildwithfern.com
+
+title: PARCELPOINT GO API
+
+layout:
+  searchbar-placement: header
+  page-width: full
+
+navigation:
+  - page: Welcome
+    path: docs/pages/welcome.mdx
+  - api: API Reference
+
+colors:
+  accent-primary:
+    light: "#F25010"
+    dark: "#F25010"
+
+logo:
+  light: docs/assets/logo-light.png
+  dark: docs/assets/logo-dark.png
+  height: 32
+  href: https://YOUR-COMPANY-SITE.com # TODO: where the logo should link to
+
+favicon: docs/assets/favicon.png

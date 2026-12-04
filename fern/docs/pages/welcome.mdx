@@ -1,0 +1,26 @@
+---
+title: Welcome to the PARCELPOINT GO API
+description: Create shipments, fetch labels, track parcels and get rates.
+---
+
+The PARCELPOINT GO API lets you book shipments, retrieve shipping labels, track parcels and request shipping rates.
+
+## How it works
+
+1. **Get a token.** Call `POST /v2/oauth/token` with your client credentials to receive a Bearer access token.
+2. **Call the API.** Send the token in the `Authorization: Bearer <token>` header.
+
+## Permissions (scopes)
+
+Each endpoint needs a token that carries the matching scope.
+
+| Capability | Scope |
+| --- | --- |
+| Create shipments | `shipping.shipment.create` |
+| Get labels | `shipping.shipment.label` |
+| Track shipments | `shipping.shipment.track` |
+| Get rates | `shipping.shipment.rate` |
+
+## Next steps
+
+Open the **API Reference** to see every endpoint, example requests and the full list of responses.
