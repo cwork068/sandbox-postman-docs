@@ -1,0 +1,190 @@
+---
+title: Quickstart
+description: Get a token, create a shipment, then fetch its label and tracking in a few calls.
+slug: quickstart
+---
+
+You need a client ID and client secret with the scopes for the calls below. Replace `BASE_URL` with your base URL.
+
+## 1. Get an access token
+
+<CodeBlocks>
+```bash title="cURL"
+curl -X POST "BASE_URL/v2/oauth/token" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "grant_type=client_credentials" \
+  -d "client_id=YOUR_CLIENT_ID" \
+  -d "client_secret=YOUR_CLIENT_SECRET"
+```
+
+```javascript title="JavaScript"
+const res = await fetch("BASE_URL/v2/oauth/token", {
+  method: "POST",
+  headers: { "Content-Type": "application/x-www-form-urlencoded" },
+  body: new URLSearchParams({
+    grant_type: "client_credentials",
+    client_id: "YOUR_CLIENT_ID",
+    client_secret: "YOUR_CLIENT_SECRET",
+  }),
+});
+const { access_token } = await res.json();
+```
+
+```python title="Python"
+import requests
+
+res = requests.post(
+    "BASE_URL/v2/oauth/token",
+    data={
+        "grant_type": "client_credentials",
+        "client_id": "YOUR_CLIENT_ID",
+        "client_secret": "YOUR_CLIENT_SECRET",
+    },
+)
+access_token = res.json()["access_token"]
+```
+
+```java title="Java"
+HttpRequest request = HttpRequest.newBuilder()
+    .uri(URI.create("BASE_URL/v2/oauth/token"))
+    .header("Content-Type", "application/x-www-form-urlencoded")
+    .POST(HttpRequest.BodyPublishers.ofString(
+        "grant_type=client_credentials&client_id=YOUR_CLIENT_ID&client_secret=YOUR_CLIENT_SECRET"))
+    .build();
+HttpResponse<String> response = HttpClient.newHttpClient()
+    .send(request, HttpResponse.BodyHandlers.ofString());
+```
+</CodeBlocks>
+
+The response contains your token and when it expires:
+
+```json
+{
+  "access_token": "YOUR_ACCESS_TOKEN",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "scope": "shipping.shipment.create"
+}
+```
+
+## 2. Create a shipment
+
+Send a JSON array, even for a single shipment. This example books a parcel point to parcel point (`PP2PP`) shipment.
+
+<CodeBlocks>
+```bash title="cURL"
+curl -X POST "BASE_URL/v1/shipments" \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '[{
+    "product_type": "PP2PP",
+    "reference": "ORDER-001",
+    "sender": {
+      "first_name": "Alex", "last_name": "Taylor",
+      "email": "sender@example.com", "phone": "+61412345678",
+      "address": { "line1": "743-755 George St", "suburb": "Haymarket", "state": "NSW", "postcode": "2000", "country": "AU" },
+      "parcelpoint_id": "SENDER_PARCELPOINT_ID"
+    },
+    "recipient": {
+      "first_name": "Jamie", "last_name": "Morgan",
+      "email": "recipient@example.com", "phone": "+61423456789",
+      "address": { "line1": "762 George St", "suburb": "Haymarket", "state": "NSW", "postcode": "2000", "country": "AU" },
+      "parcelpoint_id": "RECIPIENT_PARCELPOINT_ID"
+    },
+    "parcel": { "weight_kg": 10, "length_cm": 30, "width_cm": 20, "height_cm": 10, "value_aud": 500, "content_type": "OTHER" }
+  }]'
+```
+
+```javascript title="JavaScript"
+const shipments = [{
+  product_type: "PP2PP",
+  reference: "ORDER-001",
+  sender: {
+    first_name: "Alex", last_name: "Taylor",
+    email: "sender@example.com", phone: "+61412345678",
+    address: { line1: "743-755 George St", suburb: "Haymarket", state: "NSW", postcode: "2000", country: "AU" },
+    parcelpoint_id: "SENDER_PARCELPOINT_ID",
+  },
+  recipient: {
+    first_name: "Jamie", last_name: "Morgan",
+    email: "recipient@example.com", phone: "+61423456789",
+    address: { line1: "762 George St", suburb: "Haymarket", state: "NSW", postcode: "2000", country: "AU" },
+    parcelpoint_id: "RECIPIENT_PARCELPOINT_ID",
+  },
+  parcel: { weight_kg: 10, length_cm: 30, width_cm: 20, height_cm: 10, value_aud: 500, content_type: "OTHER" },
+}];
+
+const res = await fetch("BASE_URL/v1/shipments", {
+  method: "POST",
+  headers: { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json" },
+  body: JSON.stringify(shipments),
+});
+const result = await res.json();
+```
+
+```python title="Python"
+shipments = [{
+    "product_type": "PP2PP",
+    "reference": "ORDER-001",
+    "sender": {
+        "first_name": "Alex", "last_name": "Taylor",
+        "email": "sender@example.com", "phone": "+61412345678",
+        "address": {"line1": "743-755 George St", "suburb": "Haymarket", "state": "NSW", "postcode": "2000", "country": "AU"},
+        "parcelpoint_id": "SENDER_PARCELPOINT_ID",
+    },
+    "recipient": {
+        "first_name": "Jamie", "last_name": "Morgan",
+        "email": "recipient@example.com", "phone": "+61423456789",
+        "address": {"line1": "762 George St", "suburb": "Haymarket", "state": "NSW", "postcode": "2000", "country": "AU"},
+        "parcelpoint_id": "RECIPIENT_PARCELPOINT_ID",
+    },
+    "parcel": {"weight_kg": 10, "length_cm": 30, "width_cm": 20, "height_cm": 10, "value_aud": 500, "content_type": "OTHER"},
+}]
+
+res = requests.post(
+    "BASE_URL/v1/shipments",
+    headers={"Authorization": f"Bearer {access_token}"},
+    json=shipments,
+)
+result = res.json()
+```
+
+```java title="Java"
+String body = """
+[{"product_type":"PP2PP","reference":"ORDER-001",
+  "sender":{"first_name":"Alex","last_name":"Taylor","email":"sender@example.com","phone":"+61412345678",
+    "address":{"line1":"743-755 George St","suburb":"Haymarket","state":"NSW","postcode":"2000","country":"AU"},
+    "parcelpoint_id":"SENDER_PARCELPOINT_ID"},
+  "recipient":{"first_name":"Jamie","last_name":"Morgan","email":"recipient@example.com","phone":"+61423456789",
+    "address":{"line1":"762 George St","suburb":"Haymarket","state":"NSW","postcode":"2000","country":"AU"},
+    "parcelpoint_id":"RECIPIENT_PARCELPOINT_ID"},
+  "parcel":{"weight_kg":10,"length_cm":30,"width_cm":20,"height_cm":10,"value_aud":500,"content_type":"OTHER"}}]
+""";
+
+HttpRequest request = HttpRequest.newBuilder()
+    .uri(URI.create("BASE_URL/v1/shipments"))
+    .header("Authorization", "Bearer " + accessToken)
+    .header("Content-Type", "application/json")
+    .POST(HttpRequest.BodyPublishers.ofString(body))
+    .build();
+```
+</CodeBlocks>
+
+A successful response lists each booked shipment under `data.shipments.created`. Keep its `tracking_number`.
+
+## 3. Get the label and track the parcel
+
+Use the tracking number from step 2. Both calls need a token with the matching scope. See [Authentication](/authentication).
+
+```bash
+curl "BASE_URL/v1/shipments/TRACKING_NUMBER/label?format=BASE64" \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+
+curl "BASE_URL/v1/shipments/track?trackingNumber=TRACKING_NUMBER" \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+## Next steps
+
+- [Create a shipment](/create-a-shipment) explains every delivery type and batching.
+- [Error handling](/error-handling) shows how to read failures.

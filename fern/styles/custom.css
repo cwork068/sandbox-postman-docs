@@ -1,0 +1,453 @@
+/* ==========================================================================
+   PARCELPOINT GO API docs: custom styling
+   Brand colors are defined ONCE here as CSS variables (and in docs.yml `colors`).
+   Never hard-code colors in pages.
+   ========================================================================== */
+
+/* ---------- Design tokens ------------------------------------------------ */
+:root {
+  --pp-font-sans: "Inter", "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --pp-font-mono: "JetBrains Mono", "Geist Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  --pp-text: #1d1d1f;
+  --pp-text-secondary: #6e6e73;
+  --pp-hairline: #d2d2d7;
+  --pp-surface: #fbfbfd;
+  --pp-surface-hover: #f5f5f7;
+  --pp-code-bg: #f5f5f7;
+
+  --pp-accent: #f25010;          /* brand orange: fills, glows, accents */
+  --pp-accent-strong: #d4400a;   /* AA contrast with white text */
+  --pp-link: #b93a07;            /* AA contrast on white for text links */
+  --pp-glow: rgba(242, 80, 16, 0.14);
+
+  --pp-radius-card: 18px;
+  --pp-radius-code: 12px;
+  --pp-radius-pill: 980px;
+  --pp-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark {
+  --pp-text: #f5f5f7;
+  --pp-text-secondary: #86868b;
+  --pp-hairline: #2c2c2e;
+  --pp-surface: #111113;
+  --pp-surface-hover: #1c1c1e;
+  --pp-code-bg: #111113;
+
+  --pp-accent-strong: #ff7a45;
+  --pp-link: #ff8a57;
+  --pp-glow: rgba(242, 80, 16, 0.22);
+}
+
+/* ---------- Base typography ---------------------------------------------- */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body,
+.fern-prose {
+  font-family: var(--pp-font-sans);
+  color: var(--pp-text);
+}
+
+.fern-prose {
+  font-size: 17px;
+  line-height: 1.6;
+  font-weight: 400;
+}
+
+.fern-prose p,
+.fern-prose li {
+  line-height: 1.6;
+}
+
+.fern-prose h1,
+.fern-page-heading h1,
+h1.fern-page-heading {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.fern-prose h2 {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  text-wrap: balance;
+  margin-top: 2.5rem;
+}
+
+.fern-prose h3 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.fern-prose small,
+.fern-page-heading + p,
+.pp-meta {
+  font-size: 14px;
+  color: var(--pp-text-secondary);
+}
+
+.fern-prose table {
+  font-variant-numeric: tabular-nums;
+}
+
+.fern-prose code,
+.fern-prose pre,
+code,
+pre {
+  font-family: var(--pp-font-mono);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.fern-prose a,
+.fern-mdx-link {
+  color: var(--pp-link);
+  text-decoration-color: color-mix(in srgb, var(--pp-link) 40%, transparent);
+  text-underline-offset: 3px;
+  transition: color 160ms ease, text-decoration-color 160ms ease;
+}
+
+.fern-prose a:hover,
+.fern-mdx-link:hover {
+  text-decoration-color: currentColor;
+}
+
+@media (max-width: 767px) {
+  .fern-prose h1,
+  .fern-page-heading h1,
+  h1.fern-page-heading { font-size: 30px; }
+  .fern-prose h2 { font-size: 24px; }
+  .fern-prose h3 { font-size: 18px; }
+}
+
+/* ---------- Accessibility ------------------------------------------------ */
+:focus-visible {
+  outline: 2px solid var(--pp-accent-strong);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ---------- Header: frosted glass ---------------------------------------- */
+#fern-header {
+  background-color: color-mix(in srgb, var(--background) 72%, transparent) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid var(--pp-hairline);
+}
+
+/* ---------- Sidebar ------------------------------------------------------- */
+.fern-sidebar-link {
+  border-radius: 10px;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+/* ---------- Cards, buttons, code blocks, callouts ------------------------- */
+.fern-card,
+.pp-card {
+  border-radius: var(--pp-radius-card);
+  border: 1px solid var(--pp-hairline);
+  background-color: var(--card-background);
+  box-shadow: none;
+  transition: transform 200ms var(--pp-ease), box-shadow 200ms var(--pp-ease), border-color 200ms ease;
+}
+
+.fern-card:hover,
+.pp-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.18);
+}
+
+.fern-button {
+  border-radius: var(--pp-radius-pill);
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.fern-prose pre,
+.fern-code,
+.fern-code-block {
+  border-radius: var(--pp-radius-code);
+  background-color: var(--pp-code-bg);
+  border: 1px solid var(--pp-hairline);
+}
+
+.fern-callout {
+  border-radius: 14px;
+  border: 1px solid var(--pp-hairline);
+  box-shadow: none;
+}
+
+/* ---------- Smooth theme switching --------------------------------------- */
+html,
+body,
+#fern-header,
+.fern-sidebar-container,
+.fern-card,
+.pp-card {
+  transition-property: background-color, color, border-color;
+  transition-duration: 200ms;
+  transition-timing-function: ease;
+}
+
+/* ==========================================================================
+   Landing page (layout: custom). Class names are prefixed pp-.
+   ========================================================================== */
+.pp-landing {
+  font-family: var(--pp-font-sans);
+  color: var(--pp-text);
+  overflow-x: clip;
+}
+
+.pp-landing :is(h1, h2, h3, p, a, span, nav, footer) {
+  font-family: var(--pp-font-sans);
+}
+
+.pp-section {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 96px 24px;
+}
+
+/* Hero */
+.pp-hero {
+  position: relative;
+  text-align: center;
+  padding: 120px 24px 96px;
+  isolation: isolate;
+}
+
+.pp-hero::before {
+  content: "";
+  position: absolute;
+  inset: -20% -10% auto -10%;
+  height: 90%;
+  background:
+    radial-gradient(ellipse 50% 60% at 30% 40%, var(--pp-glow), transparent 70%),
+    radial-gradient(ellipse 40% 50% at 70% 30%, var(--pp-glow), transparent 70%);
+  z-index: -1;
+  pointer-events: none;
+  animation: pp-glow-drift 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.pp-eyebrow {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pp-text-secondary);
+  margin: 0 0 16px;
+}
+
+.pp-hero-title {
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  margin: 0 auto 20px;
+  max-width: 14ch;
+  text-wrap: balance;
+}
+
+.pp-hero-sub {
+  font-size: 21px;
+  line-height: 1.4;
+  color: var(--pp-text-secondary);
+  margin: 0 auto 36px;
+  max-width: 38ch;
+  text-wrap: balance;
+}
+
+.pp-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.pp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 28px;
+  min-height: 44px;
+  border-radius: var(--pp-radius-pill);
+  font-size: 17px;
+  font-weight: 500;
+  text-decoration: none !important;
+  border: 1px solid transparent;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, transform 200ms var(--pp-ease);
+}
+
+.pp-btn:hover { transform: translateY(-1px); }
+
+.pp-btn-primary {
+  background-color: var(--pp-accent-strong);
+  color: #ffffff !important;
+}
+
+.pp-btn-primary:hover { background-color: var(--pp-accent); }
+
+/* Dark mode: the lighter orange needs dark text for contrast */
+.dark .pp-btn-primary { color: #000000 !important; }
+
+.pp-btn-secondary {
+  background-color: transparent;
+  color: var(--pp-text) !important;
+  border-color: var(--pp-hairline);
+}
+
+.pp-btn-secondary:hover { background-color: var(--pp-surface-hover); }
+
+/* Section headings */
+.pp-h2 {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin: 0 0 12px;
+  text-wrap: balance;
+}
+
+.pp-lead {
+  font-size: 19px;
+  color: var(--pp-text-secondary);
+  margin: 0 0 48px;
+  max-width: 56ch;
+}
+
+/* Grids */
+.pp-grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.pp-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.pp-card {
+  display: block;
+  padding: 28px;
+  color: var(--pp-text) !important;
+  text-decoration: none !important;
+}
+
+.pp-card h3 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 8px;
+  letter-spacing: -0.01em;
+}
+
+.pp-card p {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--pp-text-secondary);
+  margin: 0;
+}
+
+.pp-card .pp-arrow {
+  display: inline-block;
+  margin-top: 16px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--pp-link);
+}
+
+/* Footer */
+.pp-footer {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 40px 24px 64px;
+  border-top: 1px solid var(--pp-hairline);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--pp-text-secondary);
+}
+
+.pp-footer nav { display: flex; gap: 24px; flex-wrap: wrap; }
+.pp-footer a { color: var(--pp-text-secondary) !important; text-decoration: none !important; transition: color 160ms ease; }
+.pp-footer a:hover { color: var(--pp-text) !important; }
+
+/* Responsive */
+@media (max-width: 1023px) {
+  .pp-grid, .pp-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pp-section { padding: 72px 24px; }
+}
+
+@media (max-width: 767px) {
+  .pp-hero { padding: 72px 20px 56px; }
+  .pp-hero-title { font-size: 36px; }
+  .pp-hero-sub { font-size: 18px; }
+  .pp-h2 { font-size: 30px; }
+  .pp-grid, .pp-grid-3 { grid-template-columns: 1fr; }
+  .pp-section { padding: 56px 20px; }
+}
+
+/* ---------- Motion (landing page only; transform and opacity only) ------- */
+@keyframes pp-glow-drift {
+  from { transform: translate3d(-3%, 0, 0) scale(1); }
+  to   { transform: translate3d(3%, 4%, 0) scale(1.08); }
+}
+
+@keyframes pp-hero-in {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+html.pp-js .pp-hero-title,
+html.pp-js .pp-hero-sub,
+html.pp-js .pp-eyebrow,
+html.pp-js .pp-actions {
+  animation: pp-hero-in 800ms var(--pp-ease) both;
+}
+html.pp-js .pp-hero-title { animation-delay: 60ms; }
+html.pp-js .pp-hero-sub   { animation-delay: 160ms; }
+html.pp-js .pp-actions    { animation-delay: 260ms; }
+
+/* Content stays visible without JavaScript: hiding only applies once pp-js is set. */
+html.pp-js .pp-reveal {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+  transition: opacity 600ms var(--pp-ease), transform 600ms var(--pp-ease);
+  transition-delay: calc(var(--pp-i, 0) * 80ms);
+}
+
+html.pp-js .pp-reveal.pp-in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.pp-js .pp-reveal,
+  html.pp-js .pp-reveal.pp-in {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  html.pp-js .pp-hero-title,
+  html.pp-js .pp-hero-sub,
+  html.pp-js .pp-eyebrow,
+  html.pp-js .pp-actions,
+  .pp-hero::before {
+    animation: none;
+  }
+  .fern-card, .pp-card, .pp-btn, .fern-button,
+  html, body, #fern-header, .fern-sidebar-container {
+    transition: none !important;
+  }
+  .fern-card:hover, .pp-card:hover, .pp-btn:hover { transform: none; }
+}

@@ -1,0 +1,39 @@
+---
+title: Best practices
+description: Practical tips for a reliable, efficient integration with the PARCELPOINT GO API.
+slug: best-practices
+---
+
+## Authentication
+
+- Reuse a token until it expires. The response gives `expires_in`, in seconds.
+- Request a new token a little before it expires, not on every call.
+- Keep your client secret on your server only.
+- Ask for only the scopes you need.
+
+## Shipments
+
+- Give every shipment a different `reference`. You will need it to match results to your orders.
+- Send shipments in batches. One request accepts up to 50 by default.
+- Check `created` and `failed` on every response. A batch can partly succeed.
+- Store the `tracking_number` and `booking_id` for each shipment.
+- Use [Get shipping rates](/get-shipping-rates) to compare methods before you book.
+
+## Labels
+
+- Request labels after you create shipments. A label can be unavailable for a short time.
+- Use the bulk call for up to 5 labels instead of five separate calls.
+
+## Tracking
+
+- Track by tracking number, and keep the polling interval reasonable. Too many requests return a `429`.
+- Show customers `current_status_description` and the `events` list.
+- Expect some fields to be `null`.
+
+## Errors
+
+- Log the `request_id` from every response.
+- Retry only `429`, `500` and `503`, with a growing delay.
+- Never retry a `400` without changing the request.
+
+See [Error handling](/error-handling).

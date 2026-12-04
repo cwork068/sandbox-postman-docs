@@ -1,0 +1,88 @@
+---
+title: Create a shipment
+description: Book one or many shipments in a single request and read the created and failed results.
+slug: create-a-shipment
+---
+
+`POST /v1/shipments` books shipments. It needs a token with the `shipping.shipment.create` scope.
+
+## Request body
+
+Send a JSON array, even for a single shipment. Each object is one shipment. A request accepts up to 50 shipments by default, and shipments of different delivery types can share a request. The maximum can vary with your configuration.
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `product_type` | Yes | The delivery type: `PP2PP`, `PP2H`, `H2PP` or `H2H`. |
+| `reference` | Recommended | Your own reference, returned in the results. Use a different value for each shipment. |
+| `pickup_date` | No | `YYYY-MM-DD`, or `null`. |
+| `sender` | Yes | Name, email, phone, `address`, and `parcelpoint_id` where the delivery type uses a parcel point. |
+| `recipient` | Yes | The same fields as `sender`. |
+| `parcel` | Yes | `weight_kg`, `length_cm`, `width_cm`, `height_cm`, `value_aud` and `content_type`. |
+| `additional` | No | `signature_on_delivery` and `parcel_protection`, both booleans. |
+
+`tracking_id` does not set the tracking number. Use the `tracking_number` the API returns.
+
+### Delivery types
+
+| Type | Pickup | Delivery |
+| --- | --- | --- |
+| `PP2PP` | Parcel point | Parcel point |
+| `PP2H` | Parcel point | Home |
+| `H2PP` | Home | Parcel point |
+| `H2H` | Home | Home |
+
+## Read the response
+
+Results are split into `created` and `failed`, with a `summary` count.
+
+```json
+{
+  "request_id": "example-request-001",
+  "status_code": 201,
+  "message": "Shipment processing completed",
+  "data": {
+    "shipments": {
+      "created": [
+        {
+          "booking_id": "EXAMPLE-BOOKING-001",
+          "reference": "ORDER-001",
+          "tracking_number": "EXAMPLE-TRACKING-001",
+          "product_type": "PP2PP"
+        }
+      ]
+    },
+    "summary": { "total": 1, "created": 1, "failed": 0 }
+  }
+}
+```
+
+Save `tracking_number` for each shipment. You need it for labels and tracking.
+
+## Handle failures
+
+Each failed shipment lists its errors by field:
+
+```json
+{
+  "status_code": 400,
+  "message": "Shipment processing failed",
+  "data": {
+    "shipments": {
+      "failed": [
+        {
+          "reference": "ORDER-001",
+          "product_type": "PP2PP",
+          "errors": [
+            { "field": "sender.first_name", "message": "sender.first_name: This field is required." }
+          ]
+        }
+      ]
+    },
+    "summary": { "total": 1, "created": 0, "failed": 1 }
+  }
+}
+```
+
+A batch can partly succeed. In that case the body has `status_code` 207, with both `created` and `failed` lists. Always check both. See [Error handling](/error-handling).
+
+For every field and example, see the [Create Shipments reference](/parcelpoint-go-api/shipments/create-shipments).

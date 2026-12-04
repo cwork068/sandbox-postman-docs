@@ -1,0 +1,68 @@
+---
+title: Authentication
+description: Get a Bearer token with the OAuth 2.0 client-credentials flow and learn which scope each call needs.
+slug: authentication
+---
+
+The API uses the OAuth 2.0 client-credentials flow. You exchange your client ID and secret for a short-lived Bearer token, then send that token on every other request.
+
+## Get a token
+
+Call `POST /v2/oauth/token`. No existing token is needed. Send the credentials as form fields.
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `grant_type` | Yes | Exactly `client_credentials`. It is case-sensitive. |
+| `client_id` | Yes | Your provisioned client ID. |
+| `client_secret` | Yes | Your provisioned client secret. |
+| `scope` | No | One or more scopes assigned to your client, separated by spaces. |
+
+Set `Content-Type: application/x-www-form-urlencoded`. Do not add spaces around `client_id` or `client_secret`.
+
+```json
+{
+  "access_token": "YOUR_ACCESS_TOKEN",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "scope": "shipping.shipment.create"
+}
+```
+
+The token expires after `expires_in` seconds. Request a new one before then.
+
+## Use the token
+
+Send it in the `Authorization` header:
+
+```text
+Authorization: Bearer YOUR_ACCESS_TOKEN
+```
+
+## Scopes
+
+Each endpoint needs a token that carries its scope. Your client can only receive the scopes assigned to it.
+
+| Capability | Scope |
+| --- | --- |
+| Create shipments | `shipping.shipment.create` |
+| Get labels | `shipping.shipment.label` |
+| Track shipments | `shipping.shipment.track` |
+| Get rates | `shipping.shipment.rate` |
+
+## Token errors
+
+The token endpoint returns errors in its own format:
+
+```json
+{
+  "error": "invalid_client",
+  "error_description": "Client authentication failed"
+}
+```
+
+| HTTP status | `error` | Meaning |
+| --- | --- | --- |
+| 400 | `invalid_request` | A field is missing, blank, or has the wrong value. |
+| 401 | `invalid_client` | The client is unknown, disabled, or the secret is wrong. |
+
+Keep your client secret on your server. Never put it in browser or mobile code.

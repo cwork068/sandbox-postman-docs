@@ -1,0 +1,71 @@
+---
+title: Error handling
+description: Read the API's error responses, spot partial successes, and retry safely.
+slug: error-handling
+---
+
+Every error response has an HTTP status and a JSON body. Check the status first, then read the body.
+
+## Error formats
+
+### API endpoints
+
+Most endpoints return this envelope. Failed calls set `data` to `null`, or to a list of per-item failures.
+
+```json
+{
+  "timestamp": "2026-11-19T11:04:50",
+  "request_id": "d4e81b6a-9c2f-4d3e-b7a5-1f6c8e2d9b07",
+  "status_code": 404,
+  "message": "No shipment could be found for the supplied tracking number.",
+  "data": null
+}
+```
+
+The tracking endpoint uses `status` instead of `status_code`. Its rate-limit error also adds `error` and `error_code`:
+
+```json
+{
+  "status": 429,
+  "error": "Too Many Requests",
+  "message": "Request rate limit exceeded for this client. Retry after 30 seconds.",
+  "error_code": "RATE429",
+  "request_id": "b6440dfa-5b20-4fb4-a61c-1c1e1d64b37b"
+}
+```
+
+### Token endpoint
+
+`POST /v2/oauth/token` uses the OAuth format:
+
+```json
+{ "error": "invalid_request", "error_description": "grant_type is required" }
+```
+
+## Partial success
+
+Two calls can succeed for some items and fail for others:
+
+- **Create shipments:** read `data.shipments.created` and `data.shipments.failed`. Each failure lists its `errors` by `field`.
+- **Bulk labels:** read `data.labels[]` and `data.failed[]`.
+
+When this happens the body `status_code` is 207. Retry only the failed items.
+
+## What to retry
+
+| Status | Retry? | What to do |
+| --- | --- | --- |
+| 400 | No | Fix the request. A retry returns the same error. |
+| 401 | After a fix | Get a new token, and check that its scope matches the call. |
+| 404 | No | Check the tracking number. A label can be missing until it is ready. |
+| 429 | Yes | Wait, then retry. Use the time in the message if there is one. |
+| 500 | Yes, a few times | Retry with an increasing delay. |
+| 503 | Yes | Retry with an increasing delay. |
+
+Wait longer between each retry, and stop after a few attempts.
+
+## Log the request ID
+
+Every response carries a `request_id`. Log it with each failure and include it when you [contact support](/support).
+
+See [Errors and status codes](/errors-and-status-codes) for the full list.

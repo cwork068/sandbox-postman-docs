@@ -1,43 +1,160 @@
 # yaml-language-server: $schema=https://schema.buildwithfern.dev/docs-yml.json
+#
+# Single source of truth for branding.
+# Brand palette (from the PARCELPOINT GO logo): black #000000, orange #F25010, white #FFFFFF.
+# Type, spacing and component styling live in styles/custom.css (CSS variables at the top).
 
 instances:
   - url: cha-work-s-team.docs.buildwithfern.com
 
 title: PARCELPOINT GO API
+default-language: curl
 
+# ---------------------------------------------------------------- layout
 layout:
+  header-height: 72px
+  page-width: 1440px
+  content-width: 720px
+  sidebar-width: 280px
   searchbar-placement: header
-  page-width: full
+  tabs-placement: header
+  content-alignment: left
 
-navigation:
-  - page: Welcome
-    path: docs/pages/welcome.mdx
-  # The name becomes the URL slug: /parcelpoint-go-api/<group>, matching your live site.
-  - api: PARCELPOINT GO API
-
-# Brand palette: black #000000, orange #F25010, white #FFFFFF (from the PARCELPOINT GO logo)
+# ---------------------------------------------------------------- branding
 colors:
+  # Brand orange, tuned per theme to meet WCAG contrast (light: AA on white, dark: AAA on black).
   accent-primary:
-    light: "#F25010"
-    dark: "#F25010"
+    light: "#A02F05"
+    dark: "#FF7A45"
   background:
     light: "#FFFFFF"
-    dark: "#0B0B0B"
+    dark: "#000000"
   border:
-    light: "#E7E5E4"
-    dark: "#2A2A2A"
+    light: "#D2D2D7"
+    dark: "#2C2C2E"
   sidebar-background:
-    light: "#FAF7F5"
-    dark: "#111111"
+    light: "#FFFFFF"
+    dark: "#0A0A0A"
   header-background:
     light: "#FFFFFF"
-    dark: "#0B0B0B"
+    dark: "#000000"
+  card-background:
+    light: "#FBFBFD"
+    dark: "#111113"
 
 logo:
-  light: docs/assets/logo-light.png
-  dark: docs/assets/logo-dark.png
-  height: 72
-  right-text: "UPDATE CHECK" # TEMPORARY: remove this line after confirming the live site changed
-  href: https://YOUR-COMPANY-SITE.com # TODO: where the logo should link to
+  light: assets/logo-light.png
+  dark: assets/logo-dark.png
+  height: 56
+  href: /
 
-favicon: docs/assets/favicon.png
+favicon: assets/favicon.png
+
+typography:
+  headingsFont:
+    name: Inter
+    paths:
+      - path: ./fonts/inter-latin-600-normal.woff2
+        weight: 600
+        style: normal
+      - path: ./fonts/inter-latin-700-normal.woff2
+        weight: 700
+        style: normal
+  bodyFont:
+    name: Inter
+    paths:
+      - path: ./fonts/inter-latin-400-normal.woff2
+        weight: 400
+        style: normal
+      - path: ./fonts/inter-latin-600-normal.woff2
+        weight: 600
+        style: normal
+  codeFont:
+    name: JetBrains Mono
+    path: ./fonts/jetbrains-mono-latin-400-normal.woff2
+    style: normal
+
+css: ./styles/custom.css
+js: ./scripts/custom.js
+
+# ---------------------------------------------------------------- navigation
+tabs:
+  home:
+    display-name: Home
+    icon: fa-regular fa-house
+  guides:
+    display-name: Guides
+    icon: fa-regular fa-book-open
+  api-reference:
+    display-name: API Reference
+    icon: fa-regular fa-code
+    # Keeps the API pages at /parcelpoint-go-api/<group>, the same URLs as the live site.
+    skip-slug: true
+  changelog:
+    display-name: Changelog
+    icon: fa-regular fa-clock-rotate-left
+
+navigation:
+  - tab: home
+    layout:
+      - page: Home
+        path: pages/home.mdx
+        slug: /
+  - tab: guides
+    layout:
+      - section: Get started
+        contents:
+          - page: Introduction
+            path: pages/get-started/introduction.mdx
+          - page: Quickstart
+            path: pages/get-started/quickstart.mdx
+          - page: Authentication
+            path: pages/get-started/authentication.mdx
+      - section: Guides
+        contents:
+          - page: Create a shipment
+            path: pages/guides/create-a-shipment.mdx
+          - page: Get shipping labels
+            path: pages/guides/get-shipping-labels.mdx
+          - page: Track a shipment
+            path: pages/guides/track-a-shipment.mdx
+          - page: Get shipping rates
+            path: pages/guides/get-shipping-rates.mdx
+          - page: Error handling
+            path: pages/guides/error-handling.mdx
+          - page: Best practices
+            path: pages/guides/best-practices.mdx
+      - section: Resources
+        contents:
+          - page: Errors and status codes
+            path: pages/resources/errors-and-status-codes.mdx
+          - page: Rate limits
+            path: pages/resources/rate-limits.mdx
+          - page: Glossary
+            path: pages/resources/glossary.mdx
+          - page: Support
+            path: pages/resources/support.mdx
+  - tab: api-reference
+    layout:
+      - api: PARCELPOINT GO API
+  - tab: changelog
+    layout:
+      - changelog: pages/changelog
+
+# ---------------------------------------------------------------- redirects (no 404s)
+redirects:
+  - source: /welcome
+    destination: /
+
+# ---------------------------------------------------------------- SEO
+metadata:
+  og:site_name: "PARCELPOINT GO API Documentation"
+  og:title: "PARCELPOINT GO API Documentation"
+  og:description: "Create shipments, get labels, track parcels and request rates with the PARCELPOINT GO API."
+  og:url: "https://cha-work-s-team.docs.buildwithfern.com"
+  og:image: assets/og-image.png
+  og:image:width: 1200
+  og:image:height: 630
+  og:locale: "en_AU"
+  twitter:card: "summary_large_image"
+  canonical-host: cha-work-s-team.docs.buildwithfern.com

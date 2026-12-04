@@ -1,0 +1,56 @@
+---
+title: Get shipping rates
+description: Compare prices and delivery times for every shipping method on a route.
+slug: get-shipping-rates
+---
+
+`POST /v1/rates` returns prices for a parcel and route. It needs a token with the `shipping.shipment.rate` scope.
+
+## Request body
+
+Send one JSON object, not an array.
+
+```json
+{
+  "origin": { "suburb": "Sydney", "postcode": "2000", "state": "NSW" },
+  "destination": { "suburb": "Melbourne", "postcode": "3000", "state": "VIC" },
+  "goods_value": { "amount": "150.00", "currency": "AUD" },
+  "parcel": {
+    "weight_kg": 0.8,
+    "dimensions_cm": { "length": 20, "width": 15, "height": 10 }
+  }
+}
+```
+
+- Postcodes and money amounts are strings. Weight and dimensions are numbers.
+- A postcode is exactly four digits. Keep leading zeros, such as `0800`.
+- Add a `shipping_methods` array to price only some methods. Leave it out to price all supported methods.
+
+## Read the response
+
+`data.shipping_methods` has one entry per method:
+
+| Field | Description |
+| --- | --- |
+| `shipping_method` | The method, such as `PP2PP`. |
+| `available` | Whether the method can serve this route. |
+| `unavailable_reason` | Why it is not available, or `null`. |
+| `price` | `total_excl_tax`, `tax` and `total_incl_tax`, each with an `amount` and `currency`. |
+| `estimated_delivery_days` | The estimated number of days. |
+| `chargeable_weight_kg` | The weight the price is based on. |
+| `signature_on_delivery`, `parcel_protection` | Availability and price for each add-on. |
+
+The parcel block also shows `cubic_weight_kg` and `applicable_weight_kg`, so you can see how the weight was worked out.
+
+A route with no available methods still returns HTTP 200. Check `available` on each method.
+
+## Common errors
+
+| Status | Cause |
+| --- | --- |
+| 400 | A required field is missing, a postcode is not valid, or a method is not supported. |
+| 401 | The token is missing or invalid, or it lacks the rate scope. |
+| 429 | You sent too many requests. See [Rate limits](/rate-limits). |
+| 503 | Rates cannot be calculated right now. Retry later. |
+
+See the [rates reference](/parcelpoint-go-api/rate-api/shipping-rates) for every field.

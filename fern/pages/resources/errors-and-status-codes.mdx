@@ -1,0 +1,36 @@
+---
+title: Errors and status codes
+description: The HTTP status codes the PARCELPOINT GO API returns and what each one means.
+slug: errors-and-status-codes
+---
+
+## HTTP status codes
+
+| Status | Meaning | Where you see it |
+| --- | --- | --- |
+| 200 | The request succeeded. | All endpoints. |
+| 400 | The request is not valid. | All endpoints. Fix it before you retry. |
+| 401 | The token is missing or invalid, or it lacks the scope. The token endpoint also returns it for bad client credentials. | All endpoints. |
+| 404 | The shipment or label was not found, or the label is not ready. | Labels, bulk labels, tracking. |
+| 429 | You sent too many requests. | Tracking and rates. |
+| 500 | An internal error occurred. | All endpoints. |
+| 503 | A service the endpoint depends on is unavailable. | All endpoints. |
+
+A body `status_code` of 207 means a batch partly succeeded. See [Error handling](/error-handling).
+
+## Token endpoint errors
+
+| HTTP status | `error` | Meaning |
+| --- | --- | --- |
+| 400 | `invalid_request` | A required field is missing, blank or wrong. |
+| 401 | `invalid_client` | The client is unknown or disabled, or the secret is wrong. |
+
+## Tracking error codes
+
+The rate-limit response on the tracking endpoint includes an `error_code`:
+
+| `error_code` | Meaning |
+| --- | --- |
+| `RATE429` | The client exceeded its request rate. Retry after the delay in the message. |
+
+For validation errors on shipments, each failure names the `field` and gives a `message`. Use both to fix the request.

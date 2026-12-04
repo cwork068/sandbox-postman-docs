@@ -1,0 +1,30 @@
+---
+title: Rate limits
+description: What happens when you send too many requests, and how to back off.
+slug: rate-limits
+---
+
+The tracking and rates endpoints limit how many requests a client can send. When you go over the limit, the API returns HTTP `429`.
+
+```json
+{
+  "status": 429,
+  "error": "Too Many Requests",
+  "message": "Request rate limit exceeded for this client. Retry after 30 seconds.",
+  "error_code": "RATE429"
+}
+```
+
+## What to do
+
+1. Stop sending requests to that endpoint.
+2. Wait. Use the delay in the message when there is one.
+3. Retry, and wait longer each time it fails.
+
+## Stay under the limit
+
+- Do not poll tracking in a tight loop. Check each parcel only as often as you need to.
+- Send each tracking number once per check, and reuse the result.
+- Spread bursts of requests out over time.
+
+The exact limit values are not published in these docs. Ask your PARCELPOINT GO contact for the limits on your client. See [Support](/support).

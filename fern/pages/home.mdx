@@ -1,0 +1,132 @@
+---
+title: PARCELPOINT GO API documentation
+description: Create shipments, get labels, track parcels and request rates with the PARCELPOINT GO API.
+slug: /
+layout: custom
+---
+
+<div className="pp-landing">
+
+<section className="pp-hero">
+  <p className="pp-eyebrow">PARCELPOINT GO API</p>
+  <h1 className="pp-hero-title">Ship with a few API calls.</h1>
+  <p className="pp-hero-sub">Create shipments, print labels, track parcels and get rates.</p>
+  <div className="pp-actions">
+    <a className="pp-btn pp-btn-primary" href="/introduction">Get started</a>
+    <a className="pp-btn pp-btn-secondary" href="/parcelpoint-go-api/authentication/generate-token">API Reference</a>
+  </div>
+</section>
+
+<section className="pp-section">
+  <h2 className="pp-h2 pp-reveal">Everything you need to ship.</h2>
+  <p className="pp-lead pp-reveal">One REST API with OAuth 2.0 client-credentials authentication.</p>
+  <div className="pp-grid">
+    <a className="pp-card pp-reveal" style={{ "--pp-i": 0 }} href="/authentication">
+      <h3>Authentication</h3>
+      <p>Exchange your client credentials for a Bearer token.</p>
+      <span className="pp-arrow">Learn more</span>
+    </a>
+    <a className="pp-card pp-reveal" style={{ "--pp-i": 1 }} href="/create-a-shipment">
+      <h3>Shipments</h3>
+      <p>Book up to 50 shipments in one request, across all delivery types.</p>
+      <span className="pp-arrow">Learn more</span>
+    </a>
+    <a className="pp-card pp-reveal" style={{ "--pp-i": 2 }} href="/track-a-shipment">
+      <h3>Tracking</h3>
+      <p>Get the current status and the full event history of a parcel.</p>
+      <span className="pp-arrow">Learn more</span>
+    </a>
+    <a className="pp-card pp-reveal" style={{ "--pp-i": 3 }} href="/get-shipping-rates">
+      <h3>Rates</h3>
+      <p>Compare prices and delivery times for every shipping method.</p>
+      <span className="pp-arrow">Learn more</span>
+    </a>
+  </div>
+</section>
+
+<section className="pp-section">
+  <h2 className="pp-h2 pp-reveal">Your first call.</h2>
+  <p className="pp-lead pp-reveal">Get an access token. Replace the placeholders with your own values.</p>
+  <div className="pp-reveal">
+
+<CodeBlocks>
+```bash title="cURL"
+curl -X POST "BASE_URL/v2/oauth/token" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "grant_type=client_credentials" \
+  -d "client_id=YOUR_CLIENT_ID" \
+  -d "client_secret=YOUR_CLIENT_SECRET"
+```
+
+```javascript title="JavaScript"
+const res = await fetch("BASE_URL/v2/oauth/token", {
+  method: "POST",
+  headers: { "Content-Type": "application/x-www-form-urlencoded" },
+  body: new URLSearchParams({
+    grant_type: "client_credentials",
+    client_id: "YOUR_CLIENT_ID",
+    client_secret: "YOUR_CLIENT_SECRET",
+  }),
+});
+const { access_token } = await res.json();
+```
+
+```python title="Python"
+import requests
+
+res = requests.post(
+    "BASE_URL/v2/oauth/token",
+    data={
+        "grant_type": "client_credentials",
+        "client_id": "YOUR_CLIENT_ID",
+        "client_secret": "YOUR_CLIENT_SECRET",
+    },
+)
+access_token = res.json()["access_token"]
+```
+
+```java title="Java"
+HttpRequest request = HttpRequest.newBuilder()
+    .uri(URI.create("BASE_URL/v2/oauth/token"))
+    .header("Content-Type", "application/x-www-form-urlencoded")
+    .POST(HttpRequest.BodyPublishers.ofString(
+        "grant_type=client_credentials&client_id=YOUR_CLIENT_ID&client_secret=YOUR_CLIENT_SECRET"))
+    .build();
+HttpResponse<String> response = HttpClient.newHttpClient()
+    .send(request, HttpResponse.BodyHandlers.ofString());
+```
+</CodeBlocks>
+
+  </div>
+</section>
+
+<section className="pp-section">
+  <h2 className="pp-h2 pp-reveal">Popular guides.</h2>
+  <p className="pp-lead pp-reveal">Step-by-step help for the most common tasks.</p>
+  <div className="pp-grid pp-grid-3">
+    <a className="pp-card pp-reveal" style={{ "--pp-i": 0 }} href="/quickstart">
+      <h3>Quickstart</h3>
+      <p>Make your first call and book a shipment.</p>
+    </a>
+    <a className="pp-card pp-reveal" style={{ "--pp-i": 1 }} href="/get-shipping-labels">
+      <h3>Get shipping labels</h3>
+      <p>Download a label as a Base64 PDF, one at a time or in bulk.</p>
+    </a>
+    <a className="pp-card pp-reveal" style={{ "--pp-i": 2 }} href="/error-handling">
+      <h3>Error handling</h3>
+      <p>Read error responses and retry safely.</p>
+    </a>
+  </div>
+</section>
+
+<footer className="pp-footer">
+  <span>&copy; 2026 PARCELPOINT GO. All rights reserved.</span>
+  <nav aria-label="Footer">
+    <a href="/support">Support</a>
+    <a href="/changelog">Changelog</a>
+    <a href="/errors-and-status-codes">Errors</a>
+    <a href="/glossary">Glossary</a>
+  </nav>
+</footer>
+
+</div>

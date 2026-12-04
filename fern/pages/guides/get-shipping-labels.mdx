@@ -1,0 +1,89 @@
+---
+title: Get shipping labels
+description: Download one label or up to five labels at once as Base64 PDFs.
+slug: get-shipping-labels
+---
+
+Both label calls need a token with the `shipping.shipment.label` scope. Labels come back as Base64-encoded PDFs.
+
+## Get one label
+
+`GET /v1/shipments/{tracking_number}/label?format=BASE64`
+
+`format` is required, and `BASE64` is the only accepted value.
+
+```bash
+curl "BASE_URL/v1/shipments/TRACKING_NUMBER/label?format=BASE64" \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+  -H "Accept: application/json"
+```
+
+The label is in `data.label_download.base64`.
+
+## Get labels in bulk
+
+`POST /v1/shipments/labels?format=BASE64`
+
+Send up to 5 tracking numbers, with no duplicates:
+
+```json
+{
+  "tracking_numbers": ["MP8015926222", "MP8015926223", "MP8015926224"]
+}
+```
+
+Each number is handled on its own. Labels that were found come back in `data.labels[]`. Numbers that could not be found are listed in `data.failed[]` with a reason. If the request itself is invalid, nothing is returned.
+
+## Save a label as a PDF
+
+<CodeBlocks>
+```bash title="cURL"
+curl -s "BASE_URL/v1/shipments/TRACKING_NUMBER/label?format=BASE64" \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+  | jq -r '.data.label_download.base64' | base64 -d > label.pdf
+```
+
+```javascript title="JavaScript"
+import { writeFileSync } from "node:fs";
+
+const res = await fetch("BASE_URL/v1/shipments/TRACKING_NUMBER/label?format=BASE64", {
+  headers: { Authorization: `Bearer ${access_token}` },
+});
+const body = await res.json();
+writeFileSync("label.pdf", Buffer.from(body.data.label_download.base64, "base64"));
+```
+
+```python title="Python"
+import base64, requests
+
+res = requests.get(
+    "BASE_URL/v1/shipments/TRACKING_NUMBER/label",
+    params={"format": "BASE64"},
+    headers={"Authorization": f"Bearer {access_token}"},
+)
+pdf = base64.b64decode(res.json()["data"]["label_download"]["base64"])
+open("label.pdf", "wb").write(pdf)
+```
+
+```java title="Java"
+HttpRequest request = HttpRequest.newBuilder()
+    .uri(URI.create("BASE_URL/v1/shipments/TRACKING_NUMBER/label?format=BASE64"))
+    .header("Authorization", "Bearer " + accessToken)
+    .GET()
+    .build();
+// Parse the JSON, read data.label_download.base64, then:
+byte[] pdf = java.util.Base64.getDecoder().decode(base64);
+java.nio.file.Files.write(java.nio.file.Path.of("label.pdf"), pdf);
+```
+</CodeBlocks>
+
+## Common errors
+
+| Status | Cause |
+| --- | --- |
+| 400 | `format` is missing or not `BASE64`, or the tracking number is not valid. |
+| 401 | The token is missing or invalid, or it lacks the label scope. |
+| 404 | No shipment was found, or its label is not available yet. |
+| 503 | The label service is temporarily unavailable. Retry later. |
+
+See the [label reference](/parcelpoint-go-api/labels/get-shipment-label) for every field.

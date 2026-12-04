@@ -1,0 +1,33 @@
+---
+title: Introduction
+description: Learn what the PARCELPOINT GO API does and how a typical integration works.
+slug: introduction
+---
+
+The PARCELPOINT GO API lets you ship parcels from your own system. You can book shipments, download labels, track parcels and compare rates.
+
+## What you can do
+
+| Task | Endpoint | Guide |
+| --- | --- | --- |
+| Get an access token | `POST /v2/oauth/token` | [Authentication](/authentication) |
+| Create shipments | `POST /v1/shipments` | [Create a shipment](/create-a-shipment) |
+| Get a label | `GET /v1/shipments/{tracking_number}/label` | [Get shipping labels](/get-shipping-labels) |
+| Get labels in bulk | `POST /v1/shipments/labels` | [Get shipping labels](/get-shipping-labels) |
+| Track a shipment | `GET /v1/shipments/track` | [Track a shipment](/track-a-shipment) |
+| Get shipping rates | `POST /v1/rates` | [Get shipping rates](/get-shipping-rates) |
+
+## How an integration works
+
+1. Request an access token with your client credentials.
+2. Send the token in the `Authorization: Bearer` header on every other call.
+3. Create a shipment and store the `tracking_number` from the response.
+4. Fetch the label, then track the parcel with the same tracking number.
+
+## Base URL
+
+Every example in these docs uses `BASE_URL`. Replace it with the base URL you were given for your integration.
+
+## Next step
+
+Follow the [Quickstart](/quickstart) to make your first calls.

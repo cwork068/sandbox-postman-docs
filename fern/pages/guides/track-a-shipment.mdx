@@ -1,0 +1,58 @@
+---
+title: Track a shipment
+description: Get the current status and full event history of a parcel from its tracking number.
+slug: track-a-shipment
+---
+
+`GET /v1/shipments/track?trackingNumber=...` returns the current status and the event history. It needs a token with the `shipping.shipment.track` scope.
+
+```bash
+curl "BASE_URL/v1/shipments/track?trackingNumber=MP8015926222" \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+  -H "Accept: application/json"
+```
+
+`trackingNumber` is required and can only contain letters and numbers.
+
+## Read the response
+
+`data` is an array. Each item is one shipment:
+
+| Field | Description |
+| --- | --- |
+| `tracking_number` | The public tracking number. |
+| `booking_id` | The booking this parcel belongs to. |
+| `origin_address`, `destination_address` | Where the parcel is going from and to. |
+| `carrier`, `carrier_display_name` | The carrier handling the parcel. |
+| `delivery_option` | The delivery type, such as `H2PP`. |
+| `current_status_code` | The latest status, such as `DELIVERED`. |
+| `current_status_description` | The latest status in words. |
+| `estimated_delivery_at` | The estimated delivery time. It can be `null`. |
+| `events` | The history, newest first. |
+
+Some fields can be `null`. Do not assume an address, booking ID or estimated delivery time is always present.
+
+Each event has a `status_code`, a `label`, a `description`, a UTC `occurred_at`, a `local_time` with its offset, and sometimes an `address`.
+
+```json
+{
+  "status_code": "READY_FOR_COLLECTION",
+  "label": "Ready for collection",
+  "location": "Glebe, NSW",
+  "description": "Parcel is ready for collection.",
+  "occurred_at": "2026-08-18T00:15",
+  "local_time": "2026-08-18T10:15"
+}
+```
+
+## Common errors
+
+| Status | Cause |
+| --- | --- |
+| 400 | The tracking number is missing or not valid. |
+| 401 | The token is missing or invalid, or it lacks the track scope. |
+| 404 | No shipment was found for that number. |
+| 429 | You sent too many requests. See [Rate limits](/rate-limits). |
+| 503 | A tracking dependency is unavailable. Retry later. |
+
+See the [tracking reference](/parcelpoint-go-api/tracking/track-a-shipment) for every field.
