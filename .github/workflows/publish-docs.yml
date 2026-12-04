@@ -1,0 +1,32 @@
+name: publish-docs
+
+# Publishes the Fern docs site whenever the fern folder changes on main.
+# Also runnable by hand from the repo's Actions tab ("Run workflow").
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "fern/**"
+      - ".github/workflows/publish-docs.yml"
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      - name: Setup Fern CLI
+        uses: fern-api/setup-fern-cli@v1
+
+      - name: Publish docs
+        env:
+          FERN_TOKEN: ${{ secrets.FERN_TOKEN }}
+        run: fern generate --docs --log-level debug
