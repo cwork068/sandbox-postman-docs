@@ -1,0 +1,70 @@
+---
+title: Test with Postman
+description: Import the PARCELPOINT GO collection and environment, add your credentials, and call every endpoint from Postman.
+slug: test-with-postman
+---
+
+The PARCELPOINT GO collection has a ready-made request for every endpoint, with example responses. The environment holds your settings, so you enter them once and every request uses them.
+
+## Get the files
+
+Copy each link, or open it and save the file.
+
+| File | Link |
+| --- | --- |
+| Collection | [parcelpoint-go-api.postman_collection.json](https://raw.githubusercontent.com/cwork068/sandbox-postman-docs/main/postman/parcelpoint-go-api.postman_collection.json) |
+| Environment | [parcelpoint-go-api.postman_environment.json](https://raw.githubusercontent.com/cwork068/sandbox-postman-docs/main/postman/parcelpoint-go-api.postman_environment.json) |
+
+## Set up
+
+1. In Postman, click **Import**, paste the collection link, and press **Enter**. Do the same for the environment link. You can also drop in the saved files.
+2. In the top-right environment menu, select **PARCELPOINT GO API - Environment**.
+3. Open the environment and fill in `base_url`, `client_id` and `client_secret`. Put your values in the **Current value** column. Postman keeps current values on your machine and does not sync them.
+4. Save the environment.
+
+## Send your first request
+
+1. Open **Authentication > Generate Token** and click **Send**.
+2. The collection saves the `access_token` from the response into the `token` variable for you. You do not copy it by hand.
+3. Open any other request and click **Send**. Each one already sends `Authorization: Bearer {{token}}`.
+
+A token lasts one hour. When requests start returning `401`, run **Generate Token** again.
+
+## Environment variables
+
+| Variable | What to put there |
+| --- | --- |
+| `base_url` | The API base URL you were given. Leave off the trailing slash. |
+| `client_id` | Your OAuth client ID. |
+| `client_secret` | Your OAuth client secret. It is stored as a secret in Postman. |
+| `token` | Leave empty. **Generate Token** fills it in. |
+| `sender_parcelpoint_id` | The PARCELPOINT ID of the sender location. Used by **Create Shipments**. |
+| `recipient_parcelpoint_id` | The PARCELPOINT ID of the recipient location. Used by **Create Shipments**. |
+| `pickup_date` | A date as `YYYY-MM-DD`. Used by the home-pickup examples. |
+| `tracking_number` | A tracking number from **Create Shipments**. Used by **Get Shipment Label** and **Track a Shipment**. |
+
+## Try the full flow
+
+1. **Generate Token** to get a token.
+2. **Shipping Rates** to compare methods for a route.
+3. **Create Shipments** to book a shipment. Copy the `tracking_number` from `data.shipments.created` into the `tracking_number` variable.
+4. **Get Shipment Label** to download the label as Base64.
+5. **Track a Shipment** to see the status and events.
+
+Your token needs the matching scope for each call. See [Authentication](/authentication).
+
+## Keep your credentials safe
+
+- Never put your client secret in a shared workspace or commit it to a repository.
+- Before you share the environment, export it without current values.
+- If you think a secret has leaked, ask your PARCELPOINT GO contact to replace it. See [Support](/support).
+
+## If a request fails
+
+| Status | What to check |
+| --- | --- |
+| 401 | The token has expired, or it does not have the scope for that request. Run **Generate Token** again. |
+| 400 | A required field is missing or wrong. Read the `message` or the `errors` list in the response. |
+| Could not send request | `base_url` is empty, has a typo, or ends with `/`. |
+
+See [Error handling](/error-handling) for all the response formats.

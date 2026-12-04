@@ -112,6 +112,8 @@ navigation:
             path: pages/get-started/quickstart.mdx
           - page: Authentication
             path: pages/get-started/authentication.mdx
+          - page: Test with Postman
+            path: pages/get-started/test-with-postman.mdx
       - section: Guides
         contents:
           - page: Create a shipment
