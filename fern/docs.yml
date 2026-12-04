@@ -36,7 +36,8 @@ colors:
 logo:
   light: docs/assets/logo-light.png
   dark: docs/assets/logo-dark.png
-  height: 48
+  height: 72
+  right-text: "UPDATE CHECK" # TEMPORARY: remove this line after confirming the live site changed
   href: https://YOUR-COMPANY-SITE.com # TODO: where the logo should link to
 
 favicon: docs/assets/favicon.png
