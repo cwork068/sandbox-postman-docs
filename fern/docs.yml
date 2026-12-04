@@ -3,7 +3,7 @@
 instances:
   # TODO: replace with your existing site's address (Fern Dashboard > your site > Overview).
   # If this does not match the live site, publishing creates a NEW site instead of updating it.
-  - url: YOUR-SITE.docs.buildwithfern.com
+  - url: mysandbox.buildwithfern.com
 
 title: PARCELPOINT GO API
 
