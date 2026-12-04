@@ -15,15 +15,28 @@ navigation:
   # The name becomes the URL slug: /parcelpoint-go-api/<group>, matching your live site.
   - api: PARCELPOINT GO API
 
+# Brand palette: black #000000, orange #F25010, white #FFFFFF (from the PARCELPOINT GO logo)
 colors:
   accent-primary:
     light: "#F25010"
     dark: "#F25010"
+  background:
+    light: "#FFFFFF"
+    dark: "#0B0B0B"
+  border:
+    light: "#E7E5E4"
+    dark: "#2A2A2A"
+  sidebar-background:
+    light: "#FAF7F5"
+    dark: "#111111"
+  header-background:
+    light: "#FFFFFF"
+    dark: "#0B0B0B"
 
 logo:
   light: docs/assets/logo-light.png
   dark: docs/assets/logo-dark.png
-  height: 32
+  height: 48
   href: https://YOUR-COMPANY-SITE.com # TODO: where the logo should link to
 
 favicon: docs/assets/favicon.png
