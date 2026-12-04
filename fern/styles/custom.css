@@ -397,53 +397,68 @@ body,
   .pp-section { padding: 56px 20px; }
 }
 
-/* ---------- Motion (landing page only; transform and opacity only) ------- */
+/* ---------- Motion (landing page only; transform and opacity only) -------
+   Works without JavaScript. Fern injects custom.js late and its page router
+   rewrites <html> classes, so nothing here depends on a class set by a script.
+   Content is always visible by default; animation only enhances it.        */
 @keyframes pp-glow-drift {
   from { transform: translate3d(-3%, 0, 0) scale(1); }
   to   { transform: translate3d(3%, 4%, 0) scale(1.08); }
 }
 
-@keyframes pp-hero-in {
-  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+@keyframes pp-rise {
+  from { opacity: 0; transform: translate3d(0, 24px, 0); }
   to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-html.pp-js .pp-hero-title,
-html.pp-js .pp-hero-sub,
-html.pp-js .pp-eyebrow,
-html.pp-js .pp-actions {
-  animation: pp-hero-in 800ms var(--pp-ease) both;
+/* Hero: soft fade-in on load */
+.pp-eyebrow,
+.pp-hero-title,
+.pp-hero-sub,
+.pp-actions {
+  animation: pp-rise 800ms var(--pp-ease) both;
 }
-html.pp-js .pp-hero-title { animation-delay: 60ms; }
-html.pp-js .pp-hero-sub   { animation-delay: 160ms; }
-html.pp-js .pp-actions    { animation-delay: 260ms; }
+.pp-hero-title { animation-delay: 60ms; }
+.pp-hero-sub   { animation-delay: 160ms; }
+.pp-actions    { animation-delay: 260ms; }
 
-/* Content stays visible without JavaScript: hiding only applies once pp-js is set. */
-html.pp-js .pp-reveal {
-  opacity: 0;
-  transform: translate3d(0, 24px, 0);
-  transition: opacity 600ms var(--pp-ease), transform 600ms var(--pp-ease);
-  transition-delay: calc(var(--pp-i, 0) * 80ms);
+/* Sections and cards: fade-and-rise as they scroll into view (staggered by --pp-i) */
+@supports (animation-timeline: view()) {
+  .pp-reveal {
+    animation: pp-rise 600ms var(--pp-ease) both;
+    animation-timeline: view();
+    animation-range: entry calc(var(--pp-i, 0) * 6%) entry calc(60% + var(--pp-i, 0) * 6%);
+  }
 }
 
-html.pp-js .pp-reveal.pp-in {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
+/* Browsers without scroll-driven animations: custom.js reveals with IntersectionObserver.
+   Elements stay visible unless the script has marked them. */
+@supports not (animation-timeline: view()) {
+  .pp-reveal[data-pp="hidden"] {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+    transition: opacity 600ms var(--pp-ease), transform 600ms var(--pp-ease);
+    transition-delay: calc(var(--pp-i, 0) * 80ms);
+  }
+  .pp-reveal[data-pp="in"] {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition: opacity 600ms var(--pp-ease), transform 600ms var(--pp-ease);
+    transition-delay: calc(var(--pp-i, 0) * 80ms);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html.pp-js .pp-reveal,
-  html.pp-js .pp-reveal.pp-in {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-  html.pp-js .pp-hero-title,
-  html.pp-js .pp-hero-sub,
-  html.pp-js .pp-eyebrow,
-  html.pp-js .pp-actions,
+  .pp-eyebrow,
+  .pp-hero-title,
+  .pp-hero-sub,
+  .pp-actions,
+  .pp-reveal,
   .pp-hero::before {
-    animation: none;
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
   .fern-card, .pp-card, .pp-btn, .fern-button,
   html, body, #fern-header, .fern-sidebar-container {

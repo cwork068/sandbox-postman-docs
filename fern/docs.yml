@@ -93,6 +93,8 @@ tabs:
   changelog:
     display-name: Changelog
     icon: fa-regular fa-clock-rotate-left
+    # Serves the changelog at /changelog (without this the tab links to /changelog/changelog, a 404).
+    skip-slug: true
 
 navigation:
   - tab: home

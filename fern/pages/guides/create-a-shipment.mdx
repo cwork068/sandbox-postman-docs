@@ -15,7 +15,7 @@ Send a JSON array, even for a single shipment. Each object is one shipment. A re
 | `product_type` | Yes | The delivery type: `PP2PP`, `PP2H`, `H2PP` or `H2H`. |
 | `reference` | Recommended | Your own reference, returned in the results. Use a different value for each shipment. |
 | `pickup_date` | No | `YYYY-MM-DD`, or `null`. |
-| `sender` | Yes | Name, email, phone, `address`, and `parcelpoint_id` where the delivery type uses a parcel point. |
+| `sender` | Yes | Name, email, phone, `address`, and `parcelpoint_id` where the delivery type uses a PARCELPOINT. |
 | `recipient` | Yes | The same fields as `sender`. |
 | `parcel` | Yes | `weight_kg`, `length_cm`, `width_cm`, `height_cm`, `value_aud` and `content_type`. |
 | `additional` | No | `signature_on_delivery` and `parcel_protection`, both booleans. |
@@ -26,9 +26,9 @@ Send a JSON array, even for a single shipment. Each object is one shipment. A re
 
 | Type | Pickup | Delivery |
 | --- | --- | --- |
-| `PP2PP` | Parcel point | Parcel point |
-| `PP2H` | Parcel point | Home |
-| `H2PP` | Home | Parcel point |
+| `PP2PP` | PARCELPOINT | PARCELPOINT |
+| `PP2H` | PARCELPOINT | Home |
+| `H2PP` | Home | PARCELPOINT |
 | `H2H` | Home | Home |
 
 ## Read the response

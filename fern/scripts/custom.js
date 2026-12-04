@@ -1,37 +1,35 @@
 /* PARCELPOINT GO docs: animations only.
- * Fade-and-rise on scroll for landing-page sections (elements with .pp-reveal).
- * API reference pages have no .pp-reveal elements, so they stay static and fast.
- * Does nothing when the visitor prefers reduced motion. */
+ *
+ * Browsers that support CSS scroll-driven animations (animation-timeline: view())
+ * animate the landing page with CSS alone, so this script does nothing there.
+ * Other browsers (for example Firefox) get the same fade-and-rise through an
+ * IntersectionObserver. Elements stay visible unless this script marks them, so
+ * a late or missing script never hides content. API reference pages have no
+ * .pp-reveal elements and stay static. Does nothing for reduced motion. */
 (function () {
   "use strict";
 
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduce) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (window.CSS && CSS.supports && CSS.supports("animation-timeline: view()")) return;
+  if (!("IntersectionObserver" in window)) return;
 
-  document.documentElement.classList.add("pp-js");
-
-  var observer = null;
-  if ("IntersectionObserver" in window) {
-    observer = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("pp-in");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
-    );
-  }
+  var observer = new IntersectionObserver(
+    function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.setAttribute("data-pp", "in");
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
+  );
 
   function scan() {
-    var nodes = document.querySelectorAll(".pp-reveal:not([data-pp-seen])");
+    var nodes = document.querySelectorAll(".pp-reveal:not([data-pp])");
     for (var i = 0; i < nodes.length; i++) {
-      var el = nodes[i];
-      el.setAttribute("data-pp-seen", "1");
-      if (observer) observer.observe(el);
-      else el.classList.add("pp-in");
+      nodes[i].setAttribute("data-pp", "hidden");
+      observer.observe(nodes[i]);
     }
   }
 
