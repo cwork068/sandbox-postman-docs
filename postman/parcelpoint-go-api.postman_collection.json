@@ -11140,7 +11140,7 @@
     },
     {
       "name": "Create Order",
-      "description": "Create an order with a carrier, get its label, and ask for a pickup. This is the carrier management module.\n\nUse this flow:\n\n1. **Authentication > Generate Token** to get a Bearer token.\n2. **Create an Order and Label** to book the order and get the label. Postman saves `booking_id` and `tracking_number` for you.\n3. **Create Pickup Request** to book the collection.\n\nBoth requests send an `X-Customer-Client-Id` header and a `requestId` query parameter. Add an `Idempotency-Key` header to make retries safe.",
+      "description": "Create an order with a carrier, get its label, and ask for a pickup. This is the carrier management module.\n\nUse this flow:\n\n1. **Authentication > Generate Token** to get a Bearer token.\n2. **Create an Order and Label** to book the order and get the label. Postman saves `booking_id` and `tracking_number` for you.\n3. **Create Pickup Request** to book the collection.\n\nBoth requests send a `Customer-Client-Id` header. Add an `Idempotency-Key` header to make retries safe.",
       "item": [
         {
           "name": "Create an Order and Label",
@@ -11184,7 +11184,7 @@
             "method": "POST",
             "header": [
               {
-                "key": "X-Customer-Client-Id",
+                "key": "Customer-Client-Id",
                 "value": "{{customer_client_id}}",
                 "description": "Required. The customer client the request is made for."
               },
@@ -11212,7 +11212,7 @@
               }
             },
             "url": {
-              "raw": "{{base_url}}/v1/orders?requestId={{$guid}}",
+              "raw": "{{base_url}}/v1/orders",
               "host": [
                 "{{base_url}}"
               ],
@@ -11222,17 +11222,13 @@
               ],
               "query": [
                 {
-                  "key": "requestId",
-                  "value": "{{$guid}}"
-                },
-                {
                   "key": "format",
                   "value": "BASE64",
                   "disabled": true
                 }
               ]
             },
-            "description": "# Create an Order and Label\n\nCreate one order for a carrier and get its shipping label in the same response. The order is created for the customer named in the `X-Customer-Client-Id` header.\n\n## Request\n\n`POST /v1/orders?requestId={uuid}[&format=BASE64]`\n\n### Headers\n\n| Header | Required | Value | Description |\n| --- | --- | --- | --- |\n| `Authorization` | Yes | `Bearer {access_token}` | Access token from **Authentication > Generate Token**. |\n| `X-Customer-Client-Id` | Yes | Customer client ID | The customer client the order is created for. |\n| `Idempotency-Key` | No | UUID | Makes the call safe to retry. Send the same key only when you repeat the identical request. |\n| `Content-Type` | Yes | `application/json` | The body is JSON. |\n\n### Query parameters\n\n| Parameter | Required | Description |\n| --- | --- | --- |\n| `requestId` | Yes | A UUID you generate for this call. Quote it when you contact support. |\n| `format` | No | Send `BASE64` to also receive the label as a Base64 string in `data.label.base64`. Without it, `base64` is `null` and you download the PDF from `data.label.url`. |\n\n## Request body\n\nSend **one JSON object**. An array is rejected.\n\n| Field | Type | Required | Rules |\n| --- | --- | --- | --- |\n| `carrier_code` | string | Yes | The carrier that delivers the order, for example `YTO`. |\n| `reference` | string | Recommended | Your own reference. It is returned in the response and in every error. |\n| `tracking_number` | string | Yes | Letters and digits only. It must be unique. Use it to request a pickup. |\n| `origin` | object | Yes | Sender contact and address. |\n| `destination` | object | Yes | Recipient contact and address. |\n| `parcel` | object | Yes | One parcel per order. |\n| `additional` | object | No | Optional extras. Omitted or null flags mean not enabled. |\n| `origin.business_name` | string | No | Maximum 100 characters. Letters, spaces, period, comma, apostrophe and hyphen only. Empty or null is allowed. Whitespace only is rejected. |\n| `origin.first_name` | string | Yes | 2 to 100 characters. Letters, spaces, apostrophe, hyphen and parentheses only. |\n| `origin.last_name` | string | Yes | 2 to 100 characters. Letters, spaces, apostrophe, hyphen and parentheses only. |\n| `origin.email` | string | No | Valid email, maximum 100 characters. |\n| `origin.phone` | string | No | Optional leading `+`, then 10 to 20 digits, spaces, hyphens or parentheses. |\n| `destination.business_name` | string | No | Same rules as `origin.business_name`. |\n| `destination.first_name` | string | Yes | Same rules as `origin.first_name`. |\n| `destination.last_name` | string | Yes | Same rules as `origin.last_name`. |\n| `destination.email` | string | Yes | Valid email, maximum 100 characters. |\n| `destination.phone` | string | Yes | Same rules as `origin.phone`. |\n| `*.address.line1` | string | Yes | Street address. |\n| `*.address.line2` | string | No | Optional address line. |\n| `*.address.suburb` | string | Yes | Suburb. |\n| `*.address.state` | string | Yes | One of NSW, VIC, QLD, WA, SA, TAS, NT, ACT. |\n| `*.address.postcode` | string | Yes | 4 to 6 digits. For Australian addresses use the real four-digit postcode and keep leading zeroes. |\n| `*.address.country` | string | Yes | Exactly `AU`, in uppercase. |\n| `parcel.weight_kg` | number | Yes | Actual weight in kilograms. Greater than 0. Send a number, not a string. |\n| `parcel.length_cm` | number | Yes | Length in centimetres. Greater than 0. |\n| `parcel.width_cm` | number | Yes | Width in centimetres. Greater than 0. |\n| `parcel.height_cm` | number | Yes | Height in centimetres. Greater than 0. |\n| `parcel.value_aud` | number | Conditional | Declared value in AUD. Required and greater than 0 when `additional.parcel_protection` is `true`. |\n| `parcel.content_type` | string | Yes | One of the content types below, in uppercase. |\n| `additional.signature_on_delivery` | boolean | No | Ask for a signature on delivery. Default `false`. |\n| `additional.parcel_protection` | boolean | No | Add parcel protection. Needs `parcel.value_aud`. Default `false`. |\n\n### Weight limit\n\nThe order is accepted only when its applicable weight is 25 kg or less. The applicable weight is the greater of the actual weight and the cubic weight.\n\n```\nCubic weight (kg) = length (m) x width (m) x height (m) x 250\nApplicable weight (kg) = MAX(actual weight, cubic weight)\n```\n\nEach dimension is converted to metres and rounded to four decimal places before it is multiplied. A 5 kg parcel that is 60 x 50 x 40 cm has a cubic weight of 30 kg, so it is rejected.\n\n### Content types\n\n| Value | Description |\n| --- | --- |\n| `DOCUMENTS` | Documents |\n| `CLOTHING_APPAREL` | Clothing and apparel |\n| `BOOKS_STATIONERY` | Books and stationery |\n| `HEALTH_BEAUTY` | Health and beauty products |\n| `TOYS_GAMES` | Toys and games |\n| `FOOD_PERISHABLES` | Food and perishable items |\n| `HOMEWARES` | Homewares |\n| `JEWELLERY_ACCESSORIES` | Jewellery and accessories |\n| `AUTOMOTIVE_PARTS` | Automotive parts |\n| `ELECTRONICS` | Electronics |\n| `OTHER` | Other contents |\n\n## Response\n\nOn success the API returns HTTP `201` with the booking, the price and the label.\n\n| Field | Meaning |\n| --- | --- |\n| `data.booking_id` | The booking ID. Use it to request a pickup. |\n| `data.reference` | Your reference. |\n| `data.tracking_number` | The tracking number. |\n| `data.carrier` | The carrier code. |\n| `data.parcel.applicable_weight_kg` | The weight used for pricing. |\n| `data.price.base_rate` | Base rate before add-ons and surcharges. |\n| `data.price.addons[]` | Each add-on you asked for, with its `code`, `name` and `amount`. |\n| `data.price.surcharges[]` | Fuel surcharge and GST. GST includes the add-ons. |\n| `data.price.total` | Total price in AUD. |\n| `data.label.format` / `size` | Label format and size, for example `PDF` and `4x6`. |\n| `data.label.url` | Link to download the label. |\n| `data.label.base64` | The label as Base64. `null` unless you send `format=BASE64`. |\n\n### Add-ons\n\nIf you ask for an add-on that is not available for the carrier, lane or value, the order is **not** created without it. The API returns `422` with `SIGNATURE_ON_DELIVERY_NOT_AVAILABLE` or `PARCEL_PROTECTION_NOT_AVAILABLE`.\n\n## Errors\n\nEvery error uses the same envelope. Check the HTTP status first, then read `data.errors[]`. Each error has a `field`, a machine-readable `code` and a `message`. Show the `message` to a person and branch on the `code` in your code. Do not rely on the order of errors.\n\n| HTTP | When |\n| --- | --- |\n| 400 | The request is not valid. All field errors are returned together. Fix them and send the request again. |\n| 401 | The Bearer token is missing, expired or unreadable. |\n| 403 | Your client is not allowed to act for the `X-Customer-Client-Id`. |\n| 409 | The `Idempotency-Key` was used with a different request, or the tracking number already exists. |\n| 422 | The request is valid, but an add-on or the carrier is not available for this order. |\n| 429 | You sent too many requests. Wait, then retry. |\n| 500 / 503 | A server error. Retry with an increasing delay, and quote the `request_id` if it continues. |\n\nThe examples on the right show the main responses. The Postman collection has an example for every validation rule."
+            "description": "# Create an Order and Label\n\nCreate one order for a carrier and get its shipping label in the same response. The order is created for the customer named in the `Customer-Client-Id` header.\n\n## Request\n\n`POST /v1/orders[?format=BASE64]`\n\n### Headers\n\n| Header | Required | Value | Description |\n| --- | --- | --- | --- |\n| `Authorization` | Yes | `Bearer {access_token}` | Access token from **Authentication > Generate Token**. |\n| `Customer-Client-Id` | Yes | Customer client ID | The customer client the order is created for. |\n| `Idempotency-Key` | No | UUID | Makes the call safe to retry. Send the same key only when you repeat the identical request. |\n| `Content-Type` | Yes | `application/json` | The body is JSON. |\n\n### Query parameters\n\n| Parameter | Required | Description |\n| --- | --- | --- |\n| `format` | No | Send `BASE64` to also receive the label as a Base64 string in `data.label.base64`. Without it, `base64` is `null` and you download the PDF from `data.label.url`. |\n\n## Request body\n\nSend **one JSON object**. An array is rejected.\n\n| Field | Type | Required | Rules |\n| --- | --- | --- | --- |\n| `carrier_code` | string | Yes | The carrier that delivers the order, for example `YTO`. |\n| `reference` | string | Recommended | Your own reference. It is returned in the response and in every error. |\n| `tracking_number` | string | Yes | Letters and digits only. It must be unique. Use it to request a pickup. |\n| `origin` | object | Yes | Sender contact and address. |\n| `destination` | object | Yes | Recipient contact and address. |\n| `parcel` | object | Yes | One parcel per order. |\n| `additional` | object | No | Optional extras. Omitted or null flags mean not enabled. |\n| `origin.business_name` | string | No | Maximum 100 characters. Letters, spaces, period, comma, apostrophe and hyphen only. Empty or null is allowed. Whitespace only is rejected. |\n| `origin.first_name` | string | Yes | 2 to 100 characters. Letters, spaces, apostrophe, hyphen and parentheses only. |\n| `origin.last_name` | string | Yes | 2 to 100 characters. Letters, spaces, apostrophe, hyphen and parentheses only. |\n| `origin.email` | string | No | Valid email, maximum 100 characters. |\n| `origin.phone` | string | No | Optional leading `+`, then 10 to 20 digits, spaces, hyphens or parentheses. |\n| `destination.business_name` | string | No | Same rules as `origin.business_name`. |\n| `destination.first_name` | string | Yes | Same rules as `origin.first_name`. |\n| `destination.last_name` | string | Yes | Same rules as `origin.last_name`. |\n| `destination.email` | string | Yes | Valid email, maximum 100 characters. |\n| `destination.phone` | string | Yes | Same rules as `origin.phone`. |\n| `*.address.line1` | string | Yes | Street address. |\n| `*.address.line2` | string | No | Optional address line. |\n| `*.address.suburb` | string | Yes | Suburb. |\n| `*.address.state` | string | Yes | One of NSW, VIC, QLD, WA, SA, TAS, NT, ACT. |\n| `*.address.postcode` | string | Yes | 4 to 6 digits. For Australian addresses use the real four-digit postcode and keep leading zeroes. |\n| `*.address.country` | string | Yes | Exactly `AU`, in uppercase. |\n| `parcel.weight_kg` | number | Yes | Actual weight in kilograms. Greater than 0. Send a number, not a string. |\n| `parcel.length_cm` | number | Yes | Length in centimetres. Greater than 0. |\n| `parcel.width_cm` | number | Yes | Width in centimetres. Greater than 0. |\n| `parcel.height_cm` | number | Yes | Height in centimetres. Greater than 0. |\n| `parcel.value_aud` | number | Conditional | Declared value in AUD. Required and greater than 0 when `additional.parcel_protection` is `true`. |\n| `parcel.content_type` | string | Yes | One of the content types below, in uppercase. |\n| `additional.signature_on_delivery` | boolean | No | Ask for a signature on delivery. Default `false`. |\n| `additional.parcel_protection` | boolean | No | Add parcel protection. Needs `parcel.value_aud`. Default `false`. |\n\n### Weight limit\n\nThe order is accepted only when its applicable weight is 25 kg or less. The applicable weight is the greater of the actual weight and the cubic weight.\n\n```\nCubic weight (kg) = length (m) x width (m) x height (m) x 250\nApplicable weight (kg) = MAX(actual weight, cubic weight)\n```\n\nEach dimension is converted to metres and rounded to four decimal places before it is multiplied. A 5 kg parcel that is 60 x 50 x 40 cm has a cubic weight of 30 kg, so it is rejected.\n\n### Content types\n\n| Value | Description |\n| --- | --- |\n| `DOCUMENTS` | Documents |\n| `CLOTHING_APPAREL` | Clothing and apparel |\n| `BOOKS_STATIONERY` | Books and stationery |\n| `HEALTH_BEAUTY` | Health and beauty products |\n| `TOYS_GAMES` | Toys and games |\n| `FOOD_PERISHABLES` | Food and perishable items |\n| `HOMEWARES` | Homewares |\n| `JEWELLERY_ACCESSORIES` | Jewellery and accessories |\n| `AUTOMOTIVE_PARTS` | Automotive parts |\n| `ELECTRONICS` | Electronics |\n| `OTHER` | Other contents |\n\n## Response\n\nOn success the API returns HTTP `201` with the booking, the price and the label. Every response has a `request_id`. Quote it when you contact support.\n\n| Field | Meaning |\n| --- | --- |\n| `data.booking_id` | The booking ID. Use it to request a pickup. |\n| `data.reference` | Your reference. |\n| `data.tracking_number` | The tracking number. |\n| `data.carrier` | The carrier code. |\n| `data.parcel.applicable_weight_kg` | The weight used for pricing. |\n| `data.price.base_rate` | Base rate before add-ons and surcharges. |\n| `data.price.addons[]` | Each add-on you asked for, with its `code`, `name` and `amount`. |\n| `data.price.surcharges[]` | Fuel surcharge and GST. GST includes the add-ons. |\n| `data.price.total` | Total price in AUD. |\n| `data.label.format` / `size` | Label format and size, for example `PDF` and `4x6`. |\n| `data.label.url` | Link to download the label. |\n| `data.label.base64` | The label as Base64. `null` unless you send `format=BASE64`. |\n\n### Add-ons\n\nIf you ask for an add-on that is not available for the carrier, lane or value, the order is **not** created without it. The API returns `422` with `SIGNATURE_ON_DELIVERY_NOT_AVAILABLE` or `PARCEL_PROTECTION_NOT_AVAILABLE`.\n\n## Errors\n\nEvery error uses the same envelope. Check the HTTP status first, then read `data.errors[]`. Each error has a `field`, a machine-readable `code` and a `message`. Show the `message` to a person and branch on the `code` in your code. Do not rely on the order of errors.\n\n| HTTP | When |\n| --- | --- |\n| 400 | The request is not valid. All field errors are returned together. Fix them and send the request again. |\n| 401 | The Bearer token is missing, expired or unreadable. |\n| 403 | Your client is not allowed to act for the `Customer-Client-Id`. |\n| 409 | The `Idempotency-Key` was used with a different request, or the tracking number already exists. |\n| 422 | The request is valid, but an add-on or the carrier is not available for this order. |\n| 429 | You sent too many requests. Wait, then retry. |\n| 500 / 503 | A server error. Retry with an increasing delay, and quote the `request_id` if it continues. |\n\nThe examples on the right show the main responses. The Postman collection has an example for every validation rule."
           },
           "response": [
             {
@@ -11251,7 +11247,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -11281,19 +11277,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 },
                 "description": "Order created with a PDF label link."
@@ -11334,7 +11324,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -11364,19 +11354,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 },
                 "description": "Signature on delivery and parcel protection requested. Each add-on appears in price.addons."
@@ -11417,7 +11401,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -11447,7 +11431,7 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60&format=BASE64",
+                  "raw": "{{base_url}}/v1/orders?format=BASE64",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -11456,10 +11440,6 @@
                     "orders"
                   ],
                   "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    },
                     {
                       "key": "format",
                       "value": "BASE64"
@@ -11504,7 +11484,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -11534,19 +11514,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -11586,7 +11560,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -11616,19 +11590,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -11668,7 +11636,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -11698,19 +11666,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -11750,7 +11712,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -11780,19 +11742,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -11832,7 +11788,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -11862,19 +11818,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -11914,7 +11864,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -11944,19 +11894,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -11996,7 +11940,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -12026,19 +11970,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -12078,7 +12016,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -12108,19 +12046,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -12160,7 +12092,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -12190,19 +12122,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -12242,7 +12168,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -12272,19 +12198,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -12324,7 +12244,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -12354,19 +12274,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -12406,7 +12320,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -12436,19 +12350,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -12488,7 +12396,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -12518,19 +12426,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -12570,7 +12472,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -12600,19 +12502,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -12652,7 +12548,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -12682,19 +12578,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -12734,7 +12624,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -12764,19 +12654,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -12816,7 +12700,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -12846,19 +12730,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -12898,7 +12776,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -12928,19 +12806,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -12980,7 +12852,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -13010,19 +12882,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -13062,7 +12928,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -13092,19 +12958,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -13144,7 +13004,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -13174,19 +13034,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -13226,7 +13080,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -13256,19 +13110,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -13308,7 +13156,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -13338,19 +13186,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -13390,7 +13232,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -13420,19 +13262,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -13472,7 +13308,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -13502,19 +13338,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -13554,7 +13384,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -13584,19 +13414,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -13636,7 +13460,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -13666,19 +13490,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -13718,7 +13536,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -13748,19 +13566,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -13800,7 +13612,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -13830,19 +13642,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -13882,7 +13688,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -13912,19 +13718,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -13964,7 +13764,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -13994,19 +13794,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -14046,7 +13840,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -14076,19 +13870,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -14128,7 +13916,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -14158,19 +13946,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -14210,7 +13992,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -14240,19 +14022,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -14292,7 +14068,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -14322,19 +14098,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -14374,7 +14144,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -14404,19 +14174,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -14456,7 +14220,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -14486,19 +14250,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -14538,7 +14296,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -14568,19 +14326,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -14620,7 +14372,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -14650,19 +14402,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -14702,7 +14448,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -14732,19 +14478,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -14784,7 +14524,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -14814,19 +14554,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -14866,7 +14600,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -14896,19 +14630,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -14948,7 +14676,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -14978,19 +14706,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -15030,7 +14752,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -15060,19 +14782,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -15112,7 +14828,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -15142,19 +14858,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -15194,7 +14904,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -15224,19 +14934,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -15276,7 +14980,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -15306,19 +15010,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -15358,7 +15056,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -15388,19 +15086,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -15440,7 +15132,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -15470,19 +15162,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -15522,7 +15208,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -15552,19 +15238,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -15604,7 +15284,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -15634,19 +15314,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -15686,7 +15360,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -15716,19 +15390,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -15768,7 +15436,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -15798,19 +15466,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -15850,7 +15512,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -15880,19 +15542,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -15932,7 +15588,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -15962,19 +15618,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -16014,7 +15664,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -16044,19 +15694,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -16096,7 +15740,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -16126,19 +15770,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -16178,7 +15816,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -16208,19 +15846,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -16260,7 +15892,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -16290,19 +15922,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -16342,7 +15968,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -16372,19 +15998,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -16424,7 +16044,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -16454,19 +16074,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -16506,7 +16120,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -16536,19 +16150,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -16588,7 +16196,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -16618,19 +16226,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -16670,7 +16272,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -16700,19 +16302,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -16752,7 +16348,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -16782,19 +16378,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -16834,7 +16424,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -16864,19 +16454,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -16916,7 +16500,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -16946,19 +16530,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -16998,7 +16576,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -17028,19 +16606,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -17080,7 +16652,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -17110,19 +16682,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -17162,7 +16728,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -17192,19 +16758,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -17244,7 +16804,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -17274,19 +16834,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -17326,7 +16880,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -17356,19 +16910,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -17408,7 +16956,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -17438,19 +16986,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -17490,7 +17032,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -17520,19 +17062,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -17572,7 +17108,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -17602,19 +17138,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -17654,7 +17184,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -17684,19 +17214,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -17736,7 +17260,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -17766,19 +17290,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -17818,7 +17336,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -17848,19 +17366,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -17900,7 +17412,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -17930,19 +17442,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -17982,7 +17488,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -18012,19 +17518,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -18064,7 +17564,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -18094,19 +17594,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -18146,7 +17640,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -18176,19 +17670,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -18228,7 +17716,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -18258,19 +17746,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -18310,7 +17792,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -18340,19 +17822,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -18377,7 +17853,7 @@
               "body": "{\n  \"timestamp\": \"2026-12-09T10:15:30\",\n  \"request_id\": \"6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60\",\n  \"status_code\": 400,\n  \"message\": \"Order validation failed\",\n  \"data\": {\n    \"reference\": \"HB2-ORD-100045\",\n    \"errors\": [\n      {\n        \"field\": \"origin.first_name\",\n        \"code\": \"ORIGIN_FIRST_NAME_REQUIRED\",\n        \"message\": \"origin.first_name: This field is required.\"\n      },\n      {\n        \"field\": \"destination.address.postcode\",\n        \"code\": \"INVALID_DESTINATION_POSTCODE_FORMAT\",\n        \"message\": \"destination.address.postcode: Invalid postcode.\"\n      },\n      {\n        \"field\": \"parcel.weight_kg\",\n        \"code\": \"PARCEL_WEIGHT_KG_MUST_BE_GREATER_THAN_ZERO\",\n        \"message\": \"parcel.weight_kg: This field must be greater than 0.\"\n      }\n    ]\n  }\n}"
             },
             {
-              "name": "400 - requestId missing",
+              "name": "400 - format not supported",
               "originalRequest": {
                 "auth": {
                   "type": "bearer",
@@ -18392,10 +17868,87 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "3f6c1d2e-8a4b-4c7d-9e10-2b3c4d5e6f70",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"carrier_code\": \"YTO\",\n  \"reference\": \"HB2-ORD-100045\",\n  \"tracking_number\": \"HB2T000100045\",\n  \"origin\": {\n    \"business_name\": \"Acme Pty Ltd\",\n    \"first_name\": \"Jane\",\n    \"last_name\": \"Doe\",\n    \"email\": \"jane@acme.com.au\",\n    \"phone\": \"0412345678\",\n    \"address\": {\n      \"line1\": \"1 George St\",\n      \"line2\": \"Level 2\",\n      \"suburb\": \"SYDNEY\",\n      \"state\": \"NSW\",\n      \"postcode\": \"2000\",\n      \"country\": \"AU\"\n    }\n  },\n  \"destination\": {\n    \"business_name\": null,\n    \"first_name\": \"Tom\",\n    \"last_name\": \"Lee\",\n    \"email\": \"tom@example.com\",\n    \"phone\": \"0498765432\",\n    \"address\": {\n      \"line1\": \"5 Queen St\",\n      \"line2\": null,\n      \"suburb\": \"MELBOURNE\",\n      \"state\": \"VIC\",\n      \"postcode\": \"3000\",\n      \"country\": \"AU\"\n    }\n  },\n  \"parcel\": {\n    \"weight_kg\": 1.5,\n    \"length_cm\": 20,\n    \"width_cm\": 15,\n    \"height_cm\": 10,\n    \"value_aud\": 50.0,\n    \"content_type\": \"CLOTHING_APPAREL\"\n  },\n  \"additional\": {\n    \"signature_on_delivery\": false,\n    \"parcel_protection\": false\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/orders?format=PNG",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "orders"
+                  ],
+                  "query": [
+                    {
+                      "key": "format",
+                      "value": "PNG"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "X-Content-Type-Options",
+                  "value": "nosniff"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"timestamp\": \"2026-12-09T10:15:30\",\n  \"request_id\": \"6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60\",\n  \"status_code\": 400,\n  \"message\": \"format: Invalid value. Accepted value is BASE64.\",\n  \"data\": {\n    \"errors\": [\n      {\n        \"field\": \"format\",\n        \"code\": \"INVALID_FORMAT\",\n        \"message\": \"format: Invalid value. Accepted value is BASE64.\"\n      }\n    ]\n  }\n}"
+            },
+            {
+              "name": "400 - Customer-Client-Id header missing",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
                   {
                     "key": "Idempotency-Key",
                     "value": "3f6c1d2e-8a4b-4c7d-9e10-2b3c4d5e6f70",
@@ -18450,252 +18003,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"timestamp\": \"2026-12-09T10:15:30\",\n  \"request_id\": \"6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60\",\n  \"status_code\": 400,\n  \"message\": \"requestId query parameter is required.\",\n  \"data\": {\n    \"errors\": [\n      {\n        \"field\": \"requestId\",\n        \"code\": \"REQUEST_ID_REQUIRED\",\n        \"message\": \"requestId query parameter is required.\"\n      }\n    ]\n  }\n}"
-            },
-            {
-              "name": "400 - requestId not a UUID",
-              "originalRequest": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{token}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "X-Customer-Client-Id",
-                    "value": "CUST-100045",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Idempotency-Key",
-                    "value": "3f6c1d2e-8a4b-4c7d-9e10-2b3c4d5e6f70",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"carrier_code\": \"YTO\",\n  \"reference\": \"HB2-ORD-100045\",\n  \"tracking_number\": \"HB2T000100045\",\n  \"origin\": {\n    \"business_name\": \"Acme Pty Ltd\",\n    \"first_name\": \"Jane\",\n    \"last_name\": \"Doe\",\n    \"email\": \"jane@acme.com.au\",\n    \"phone\": \"0412345678\",\n    \"address\": {\n      \"line1\": \"1 George St\",\n      \"line2\": \"Level 2\",\n      \"suburb\": \"SYDNEY\",\n      \"state\": \"NSW\",\n      \"postcode\": \"2000\",\n      \"country\": \"AU\"\n    }\n  },\n  \"destination\": {\n    \"business_name\": null,\n    \"first_name\": \"Tom\",\n    \"last_name\": \"Lee\",\n    \"email\": \"tom@example.com\",\n    \"phone\": \"0498765432\",\n    \"address\": {\n      \"line1\": \"5 Queen St\",\n      \"line2\": null,\n      \"suburb\": \"MELBOURNE\",\n      \"state\": \"VIC\",\n      \"postcode\": \"3000\",\n      \"country\": \"AU\"\n    }\n  },\n  \"parcel\": {\n    \"weight_kg\": 1.5,\n    \"length_cm\": 20,\n    \"width_cm\": 15,\n    \"height_cm\": 10,\n    \"value_aud\": 50.0,\n    \"content_type\": \"CLOTHING_APPAREL\"\n  },\n  \"additional\": {\n    \"signature_on_delivery\": false,\n    \"parcel_protection\": false\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=12345",
-                  "host": [
-                    "{{base_url}}"
-                  ],
-                  "path": [
-                    "v1",
-                    "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "12345"
-                    }
-                  ]
-                }
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                },
-                {
-                  "key": "Cache-Control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "X-Content-Type-Options",
-                  "value": "nosniff"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"timestamp\": \"2026-12-09T10:15:30\",\n  \"request_id\": \"6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60\",\n  \"status_code\": 400,\n  \"message\": \"requestId must be a valid UUID.\",\n  \"data\": {\n    \"errors\": [\n      {\n        \"field\": \"requestId\",\n        \"code\": \"INVALID_REQUEST_ID\",\n        \"message\": \"requestId must be a valid UUID.\"\n      }\n    ]\n  }\n}"
-            },
-            {
-              "name": "400 - format not supported",
-              "originalRequest": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{token}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "X-Customer-Client-Id",
-                    "value": "CUST-100045",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Idempotency-Key",
-                    "value": "3f6c1d2e-8a4b-4c7d-9e10-2b3c4d5e6f70",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"carrier_code\": \"YTO\",\n  \"reference\": \"HB2-ORD-100045\",\n  \"tracking_number\": \"HB2T000100045\",\n  \"origin\": {\n    \"business_name\": \"Acme Pty Ltd\",\n    \"first_name\": \"Jane\",\n    \"last_name\": \"Doe\",\n    \"email\": \"jane@acme.com.au\",\n    \"phone\": \"0412345678\",\n    \"address\": {\n      \"line1\": \"1 George St\",\n      \"line2\": \"Level 2\",\n      \"suburb\": \"SYDNEY\",\n      \"state\": \"NSW\",\n      \"postcode\": \"2000\",\n      \"country\": \"AU\"\n    }\n  },\n  \"destination\": {\n    \"business_name\": null,\n    \"first_name\": \"Tom\",\n    \"last_name\": \"Lee\",\n    \"email\": \"tom@example.com\",\n    \"phone\": \"0498765432\",\n    \"address\": {\n      \"line1\": \"5 Queen St\",\n      \"line2\": null,\n      \"suburb\": \"MELBOURNE\",\n      \"state\": \"VIC\",\n      \"postcode\": \"3000\",\n      \"country\": \"AU\"\n    }\n  },\n  \"parcel\": {\n    \"weight_kg\": 1.5,\n    \"length_cm\": 20,\n    \"width_cm\": 15,\n    \"height_cm\": 10,\n    \"value_aud\": 50.0,\n    \"content_type\": \"CLOTHING_APPAREL\"\n  },\n  \"additional\": {\n    \"signature_on_delivery\": false,\n    \"parcel_protection\": false\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60&format=PNG",
-                  "host": [
-                    "{{base_url}}"
-                  ],
-                  "path": [
-                    "v1",
-                    "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    },
-                    {
-                      "key": "format",
-                      "value": "PNG"
-                    }
-                  ]
-                }
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                },
-                {
-                  "key": "Cache-Control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "X-Content-Type-Options",
-                  "value": "nosniff"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"timestamp\": \"2026-12-09T10:15:30\",\n  \"request_id\": \"6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60\",\n  \"status_code\": 400,\n  \"message\": \"format: Invalid value. Accepted value is BASE64.\",\n  \"data\": {\n    \"errors\": [\n      {\n        \"field\": \"format\",\n        \"code\": \"INVALID_FORMAT\",\n        \"message\": \"format: Invalid value. Accepted value is BASE64.\"\n      }\n    ]\n  }\n}"
-            },
-            {
-              "name": "400 - X-Customer-Client-Id header missing",
-              "originalRequest": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{token}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Idempotency-Key",
-                    "value": "3f6c1d2e-8a4b-4c7d-9e10-2b3c4d5e6f70",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"carrier_code\": \"YTO\",\n  \"reference\": \"HB2-ORD-100045\",\n  \"tracking_number\": \"HB2T000100045\",\n  \"origin\": {\n    \"business_name\": \"Acme Pty Ltd\",\n    \"first_name\": \"Jane\",\n    \"last_name\": \"Doe\",\n    \"email\": \"jane@acme.com.au\",\n    \"phone\": \"0412345678\",\n    \"address\": {\n      \"line1\": \"1 George St\",\n      \"line2\": \"Level 2\",\n      \"suburb\": \"SYDNEY\",\n      \"state\": \"NSW\",\n      \"postcode\": \"2000\",\n      \"country\": \"AU\"\n    }\n  },\n  \"destination\": {\n    \"business_name\": null,\n    \"first_name\": \"Tom\",\n    \"last_name\": \"Lee\",\n    \"email\": \"tom@example.com\",\n    \"phone\": \"0498765432\",\n    \"address\": {\n      \"line1\": \"5 Queen St\",\n      \"line2\": null,\n      \"suburb\": \"MELBOURNE\",\n      \"state\": \"VIC\",\n      \"postcode\": \"3000\",\n      \"country\": \"AU\"\n    }\n  },\n  \"parcel\": {\n    \"weight_kg\": 1.5,\n    \"length_cm\": 20,\n    \"width_cm\": 15,\n    \"height_cm\": 10,\n    \"value_aud\": 50.0,\n    \"content_type\": \"CLOTHING_APPAREL\"\n  },\n  \"additional\": {\n    \"signature_on_delivery\": false,\n    \"parcel_protection\": false\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
-                  "host": [
-                    "{{base_url}}"
-                  ],
-                  "path": [
-                    "v1",
-                    "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
-                  ]
-                }
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                },
-                {
-                  "key": "Cache-Control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "X-Content-Type-Options",
-                  "value": "nosniff"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"timestamp\": \"2026-12-09T10:15:30\",\n  \"request_id\": \"6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60\",\n  \"status_code\": 400,\n  \"message\": \"X-Customer-Client-Id header is required.\",\n  \"data\": {\n    \"errors\": [\n      {\n        \"field\": \"X-Customer-Client-Id\",\n        \"code\": \"CUSTOMER_CLIENT_ID_REQUIRED\",\n        \"message\": \"X-Customer-Client-Id header is required.\"\n      }\n    ]\n  }\n}"
+              "body": "{\n  \"timestamp\": \"2026-12-09T10:15:30\",\n  \"request_id\": \"6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60\",\n  \"status_code\": 400,\n  \"message\": \"Customer-Client-Id header is required.\",\n  \"data\": {\n    \"errors\": [\n      {\n        \"field\": \"Customer-Client-Id\",\n        \"code\": \"CUSTOMER_CLIENT_ID_REQUIRED\",\n        \"message\": \"Customer-Client-Id header is required.\"\n      }\n    ]\n  }\n}"
             },
             {
               "name": "400 - Malformed JSON",
@@ -18713,7 +18021,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -18743,19 +18051,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 },
                 "description": "The request body is not valid JSON."
@@ -18796,7 +18098,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -18826,19 +18128,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 },
                 "description": "The body must be one JSON object, not an array."
@@ -18879,7 +18175,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -18909,19 +18205,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -18961,7 +18251,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -18991,19 +18281,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -19025,7 +18309,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"timestamp\": \"2026-12-09T10:15:30\",\n  \"request_id\": \"6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60\",\n  \"status_code\": 403,\n  \"message\": \"Access denied for the supplied customer client ID.\",\n  \"data\": {\n    \"errors\": [\n      {\n        \"field\": \"X-Customer-Client-Id\",\n        \"code\": \"CUSTOMER_CLIENT_NOT_PERMITTED\",\n        \"message\": \"Access denied for the supplied customer client ID.\"\n      }\n    ]\n  }\n}"
+              "body": "{\n  \"timestamp\": \"2026-12-09T10:15:30\",\n  \"request_id\": \"6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60\",\n  \"status_code\": 403,\n  \"message\": \"Access denied for the supplied customer client ID.\",\n  \"data\": {\n    \"errors\": [\n      {\n        \"field\": \"Customer-Client-Id\",\n        \"code\": \"CUSTOMER_CLIENT_NOT_PERMITTED\",\n        \"message\": \"Access denied for the supplied customer client ID.\"\n      }\n    ]\n  }\n}"
             },
             {
               "name": "409 - Idempotency-Key reused with a different request",
@@ -19043,7 +18327,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -19073,19 +18357,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 },
                 "description": "Send the same Idempotency-Key only when you retry the identical request."
@@ -19126,7 +18404,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -19156,19 +18434,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -19208,7 +18480,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -19238,19 +18510,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -19290,7 +18556,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -19320,19 +18586,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -19372,7 +18632,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -19402,19 +18662,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -19454,7 +18708,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -19484,19 +18738,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -19540,7 +18788,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -19570,19 +18818,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -19622,7 +18864,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -19652,19 +18894,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                  "raw": "{{base_url}}/v1/orders",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
-                    }
                   ]
                 }
               },
@@ -19727,7 +18963,7 @@
             "method": "POST",
             "header": [
               {
-                "key": "X-Customer-Client-Id",
+                "key": "Customer-Client-Id",
                 "value": "{{customer_client_id}}",
                 "description": "Required. The customer client the request is made for."
               },
@@ -19755,22 +18991,16 @@
               }
             },
             "url": {
-              "raw": "{{base_url}}/v1/pickups?requestId={{$guid}}",
+              "raw": "{{base_url}}/v1/pickups",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "v1",
                 "pickups"
-              ],
-              "query": [
-                {
-                  "key": "requestId",
-                  "value": "{{$guid}}"
-                }
               ]
             },
-            "description": "# Create Pickup Request\n\nRequest a pickup for an order you already created with **Create an Order and Label**. The carrier collects the parcel from the order's origin address on the date you choose.\n\n## Request\n\n`POST /v1/pickups?requestId={uuid}`\n\n### Headers\n\n| Header | Required | Value | Description |\n| --- | --- | --- | --- |\n| `Authorization` | Yes | `Bearer {access_token}` | Access token from **Authentication > Generate Token**. |\n| `X-Customer-Client-Id` | Yes | Customer client ID | The customer client that owns the order. |\n| `Idempotency-Key` | No | UUID | Makes the call safe to retry. Send the same key only when you repeat the identical request. |\n| `Content-Type` | Yes | `application/json` | The body is JSON. |\n\n### Query parameters\n\n| Parameter | Required | Description |\n| --- | --- | --- |\n| `requestId` | Yes | A UUID you generate for this call. Quote it when you contact support. |\n\n## Request body\n\n| Field | Type | Required | Rules |\n| --- | --- | --- | --- |\n| `booking_id` | string | Yes | The `data.booking_id` returned by **Create an Order and Label**. |\n| `tracking_number` | string | Yes | The order's tracking number. Letters and digits only. It must belong to the booking. |\n| `pickup_date` | string | Yes | A real date and time in ISO 8601 with an offset, for example `2026-12-15T00:00:00+11:00`. It cannot be in the past, on a weekend or on a holiday. |\n\n## Response\n\nOn success the API returns HTTP `201`.\n\n| Field | Meaning |\n| --- | --- |\n| `data.pickup_id` | The pickup ID. |\n| `data.booking_id` | The booking ID. |\n| `data.tracking_number` | The tracking number. |\n| `data.pickup_date` | The confirmed pickup date. |\n| `data.estimated_delivery_days` | The estimated number of days to deliver. |\n\n## Errors\n\nPickup errors use the same envelope and `data.errors[]` format as **Create an Order and Label**.\n\n| HTTP | When |\n| --- | --- |\n| 400 | A field is missing or wrong, or the tracking number does not belong to the booking. |\n| 401 | The Bearer token is missing, expired or unreadable. |\n| 403 | Your client is not allowed to act for the `X-Customer-Client-Id`. |\n| 404 | No order exists for the `booking_id`. |\n| 409 | A pickup was already requested for the booking, or the `Idempotency-Key` was used with a different request. |\n| 429 | You sent too many requests. Wait, then retry. |\n| 500 / 503 | A server error. Retry with an increasing delay, and quote the `request_id` if it continues. |"
+            "description": "# Create Pickup Request\n\nRequest a pickup for an order you already created with **Create an Order and Label**. The carrier collects the parcel from the order's origin address on the date you choose.\n\n## Request\n\n`POST /v1/pickups`\n\n### Headers\n\n| Header | Required | Value | Description |\n| --- | --- | --- | --- |\n| `Authorization` | Yes | `Bearer {access_token}` | Access token from **Authentication > Generate Token**. |\n| `Customer-Client-Id` | Yes | Customer client ID | The customer client that owns the order. |\n| `Idempotency-Key` | No | UUID | Makes the call safe to retry. Send the same key only when you repeat the identical request. |\n| `Content-Type` | Yes | `application/json` | The body is JSON. |\n\n## Request body\n\n| Field | Type | Required | Rules |\n| --- | --- | --- | --- |\n| `booking_id` | string | Yes | The `data.booking_id` returned by **Create an Order and Label**. |\n| `tracking_number` | string | Yes | The order's tracking number. Letters and digits only. It must belong to the booking. |\n| `pickup_date` | string | Yes | A real date and time in ISO 8601 with an offset, for example `2026-12-15T00:00:00+11:00`. It cannot be in the past, on a weekend or on a holiday. |\n\n## Response\n\nOn success the API returns HTTP `201`.\n\n| Field | Meaning |\n| --- | --- |\n| `data.pickup_id` | The pickup ID. |\n| `data.booking_id` | The booking ID. |\n| `data.tracking_number` | The tracking number. |\n| `data.pickup_date` | The confirmed pickup date. |\n| `data.estimated_delivery_days` | The estimated number of days to deliver. |\n\n## Errors\n\nPickup errors use the same envelope and `data.errors[]` format as **Create an Order and Label**.\n\n| HTTP | When |\n| --- | --- |\n| 400 | A field is missing or wrong, or the tracking number does not belong to the booking. |\n| 401 | The Bearer token is missing, expired or unreadable. |\n| 403 | Your client is not allowed to act for the `Customer-Client-Id`. |\n| 404 | No order exists for the `booking_id`. |\n| 409 | A pickup was already requested for the booking, or the `Idempotency-Key` was used with a different request. |\n| 429 | You sent too many requests. Wait, then retry. |\n| 500 / 503 | A server error. Retry with an increasing delay, and quote the `request_id` if it continues. |"
           },
           "response": [
             {
@@ -19789,7 +19019,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -19819,19 +19049,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },
@@ -19871,7 +19095,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -19901,19 +19125,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },
@@ -19953,7 +19171,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -19983,19 +19201,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },
@@ -20035,7 +19247,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -20065,19 +19277,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },
@@ -20117,7 +19323,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -20147,19 +19353,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },
@@ -20199,7 +19399,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -20229,19 +19429,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },
@@ -20281,7 +19475,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -20311,19 +19505,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },
@@ -20363,7 +19551,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -20393,19 +19581,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },
@@ -20445,7 +19627,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -20475,19 +19657,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },
@@ -20527,7 +19703,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -20557,19 +19733,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },
@@ -20609,7 +19779,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -20639,19 +19809,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },
@@ -20691,7 +19855,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -20721,19 +19885,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },
@@ -20773,7 +19931,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -20803,19 +19961,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },
@@ -20855,7 +20007,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -20885,19 +20037,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },
@@ -20919,7 +20065,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"timestamp\": \"2026-12-09T10:20:05\",\n  \"request_id\": \"9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80\",\n  \"status_code\": 403,\n  \"message\": \"Access denied for the supplied customer client ID.\",\n  \"data\": {\n    \"errors\": [\n      {\n        \"field\": \"X-Customer-Client-Id\",\n        \"code\": \"CUSTOMER_CLIENT_NOT_PERMITTED\",\n        \"message\": \"Access denied for the supplied customer client ID.\"\n      }\n    ]\n  }\n}"
+              "body": "{\n  \"timestamp\": \"2026-12-09T10:20:05\",\n  \"request_id\": \"9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80\",\n  \"status_code\": 403,\n  \"message\": \"Access denied for the supplied customer client ID.\",\n  \"data\": {\n    \"errors\": [\n      {\n        \"field\": \"Customer-Client-Id\",\n        \"code\": \"CUSTOMER_CLIENT_NOT_PERMITTED\",\n        \"message\": \"Access denied for the supplied customer client ID.\"\n      }\n    ]\n  }\n}"
             },
             {
               "name": "404 - Booking not found",
@@ -20937,7 +20083,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -20967,19 +20113,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },
@@ -21019,7 +20159,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -21049,19 +20189,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },
@@ -21101,7 +20235,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -21131,19 +20265,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },
@@ -21183,7 +20311,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -21213,19 +20341,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },
@@ -21269,7 +20391,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -21299,19 +20421,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },
@@ -21351,7 +20467,7 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "X-Customer-Client-Id",
+                    "key": "Customer-Client-Id",
                     "value": "CUST-100045",
                     "type": "text"
                   },
@@ -21381,19 +20497,13 @@
                   }
                 },
                 "url": {
-                  "raw": "{{base_url}}/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                  "raw": "{{base_url}}/v1/pickups",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "v1",
                     "pickups"
-                  ],
-                  "query": [
-                    {
-                      "key": "requestId",
-                      "value": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"
-                    }
                   ]
                 }
               },

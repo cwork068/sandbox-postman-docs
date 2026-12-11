@@ -12,7 +12,7 @@ slug: errors-and-status-codes
 | 201 | The order or pickup was created. | Create Order, Create Pickup Request. |
 | 400 | The request is not valid. | All endpoints. Fix it before you retry. |
 | 401 | The token is missing or invalid, or it lacks the scope. The token endpoint also returns it for bad client credentials. | All endpoints. |
-| 403 | Your client cannot act for the `X-Customer-Client-Id`. | Create Order, Create Pickup Request. |
+| 403 | Your client cannot act for the `Customer-Client-Id`. | Create Order, Create Pickup Request. |
 | 404 | The shipment, label or booking was not found, or the label is not ready. | Labels, bulk labels, tracking, Create Pickup Request. |
 | 409 | The request conflicts with an earlier one. | Create Order, Create Pickup Request. |
 | 422 | The request is valid, but the order cannot be made as asked. | Create Order. |
@@ -52,10 +52,8 @@ A code is built from the field path in uppercase. Dots become underscores, and `
 
 | HTTP | Code | Meaning |
 | --- | --- | --- |
-| 400 | `REQUEST_ID_REQUIRED` | The `requestId` query parameter is missing. |
-| 400 | `INVALID_REQUEST_ID` | The `requestId` is not a UUID. |
 | 400 | `INVALID_FORMAT` | The `format` query parameter is not `BASE64`. |
-| 400 | `CUSTOMER_CLIENT_ID_REQUIRED` | The `X-Customer-Client-Id` header is missing. |
+| 400 | `CUSTOMER_CLIENT_ID_REQUIRED` | The `Customer-Client-Id` header is missing. |
 | 400 | `INVALID_CARRIER_CODE` | The `carrier_code` is not supported. |
 | 400 | `ORIGIN_REQUIRED`, `DESTINATION_REQUIRED`, `PARCEL_REQUIRED` | The object is missing. |
 | 400 | `PARCEL_WEIGHT_LIMIT_EXCEEDED` | The applicable weight is above 25 kg. |

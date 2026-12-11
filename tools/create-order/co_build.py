@@ -28,8 +28,8 @@ def lines(text):
 # ------------------------------------------------------------------ Postman pieces
 def pm_headers(customer=True, idem=True, drop=None):
     h = []
-    if customer and drop != "X-Customer-Client-Id":
-        h.append({"key": "X-Customer-Client-Id", "value": "{{customer_client_id}}",
+    if customer and drop != "Customer-Client-Id":
+        h.append({"key": "Customer-Client-Id", "value": "{{customer_client_id}}",
                   "description": "Required. The customer client the request is made for."})
     if idem:
         h.append({"key": "Idempotency-Key", "value": "{{$guid}}",
@@ -118,7 +118,7 @@ def swap_vars(b):
 
 
 def build_order_item():
-    req_query = [("requestId", "{{$guid}}", False), ("format", "BASE64", True)]
+    req_query = [("format", "BASE64", True)]
     headers = pm_headers()
     body_text = C.body_json(order_body_for_postman())
     # Postman variables are quoted strings in JSON; keep them as plain text in the raw body.
@@ -129,7 +129,7 @@ def build_order_item():
     responses = []
 
     def orig(body_obj, query=None, drop_header=None, raw=None, desc=""):
-        q = query if query is not None else [("requestId", C.REQ_ID, False)]
+        q = query if query is not None else []
         return {"auth": AUTH, "method": "POST", "header": example_headers(pm_headers(drop=drop_header)),
                 "body": {"mode": "raw", "raw": raw if raw is not None else C.body_json(body_obj),
                          "options": {"raw": {"language": "json"}}},
@@ -146,7 +146,7 @@ def build_order_item():
         desc="Signature on delivery and parcel protection requested. Each add-on appears in price.addons.")))
     responses.append(pm_response("Order created with Base64 label", 201,
                                  C.order_ok(C.price_basic(), base64="JVBERi0xLjQKJcfsj6IKNSAwIG9iago8PC9MZW5ndGggNiAwIFIvRmlsdGVyIC9GbGF0ZURlY29kZT4+CnN0cmVhbQp4nO1d..."),
-                                 orig(C.base_order(), query=[("requestId", C.REQ_ID, False), ("format", "BASE64", False)],
+                                 orig(C.base_order(), query=[("format", "BASE64", False)],
                                       desc="format=BASE64 returns the label in data.label.base64. The value is truncated here.")))
     # --- validation errors
     for case in C.order_cases():
@@ -154,14 +154,10 @@ def build_order_item():
         responses.append(pm_response(case["name"], 400, case["response"], orig(bb)))
     # --- other errors
     for o in C.order_other_errors():
-        q = [("requestId", C.REQ_ID, False)]
-        if o["query"]:
-            q = []
-            for k, v in [("requestId", C.REQ_ID), ("format", None)]:
-                if k in o["query"]:
-                    v = o["query"][k]
-                if v is not None:
-                    q.append((k, v, False))
+        q = []
+        for k, v in (o["query"] or {}).items():
+            if v is not None:
+                q.append((k, v, False))
         raw = None
         bb = C.base_order()
         if o["name"] == "Malformed JSON":
@@ -180,14 +176,14 @@ def build_pickup_item():
             "pickup_date": "{{order_pickup_date}}"}
     request = {"auth": AUTH, "method": "POST", "header": pm_headers(),
                "body": {"mode": "raw", "raw": C.body_json(body), "options": {"raw": {"language": "json"}}},
-               "url": pm_url("/v1/pickups", [("requestId", "{{$guid}}", False)]),
+               "url": pm_url("/v1/pickups", []),
                "description": "# Create Pickup Request\n\n" + C.PICKUP_DESC}
 
     def orig(body_obj, raw=None):
         return {"auth": AUTH, "method": "POST", "header": example_headers(pm_headers()),
                 "body": {"mode": "raw", "raw": raw if raw is not None else C.body_json(body_obj),
                          "options": {"raw": {"language": "json"}}},
-                "url": pm_url("/v1/pickups", [("requestId", "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80", False)])}
+                "url": pm_url("/v1/pickups", [])}
 
     responses = [pm_response("Pickup requested", 201, C.pickup_ok(), orig(C.base_pickup()))]
     for c in C.pickup_cases():
@@ -238,7 +234,7 @@ def main():
             {"key": "client_secret", "value": "YOUR_CLIENT_SECRET", "description": "OAuth client secret. Keep it confidential."},
             {"key": "token", "value": "YOUR_ACCESS_TOKEN", "description": "Set by Generate Token."},
             {"key": "customer_client_id", "value": "YOUR_CUSTOMER_CLIENT_ID",
-             "description": "Sent as X-Customer-Client-Id. The customer client the orders are created for."},
+             "description": "Sent as Customer-Client-Id. The customer client the orders are created for."},
             {"key": "order_reference", "value": "HB2-ORD-100045", "description": "Your reference for the order."},
             {"key": "order_tracking_number", "value": "HB2T000100045",
              "description": "Tracking number for the order. Letters and digits only. Must be unique, so change it for each new order."},
@@ -394,15 +390,12 @@ def ref(name):
 
 
 def common_params(with_format):
-    p = [
-        {"name": "requestId", "in": "query", "required": True, "description": "A UUID you generate for this call. Quote it when you contact support.",
-         "schema": {"type": "string", "format": "uuid"}, "example": C.REQ_ID},
-    ]
+    p = []
     if with_format:
         p.append({"name": "format", "in": "query", "required": False,
                   "description": "Send `BASE64` to also receive the label as Base64 in `data.label.base64`.",
                   "schema": {"type": "string", "enum": ["BASE64"]}})
-    p.append({"name": "X-Customer-Client-Id", "in": "header", "required": True,
+    p.append({"name": "Customer-Client-Id", "in": "header", "required": True,
               "description": "The customer client the request is made for.", "schema": {"type": "string"}, "example": "CUST-100045"})
     p.append({"name": "Idempotency-Key", "in": "header", "required": False,
               "description": "A UUID that makes the call safe to retry. Send the same key only to repeat the identical request.",
@@ -461,7 +454,7 @@ def build_openapi():
     order_op = OrderedDict([
         ("tags", ["Create Order"]), ("summary", "Create an Order and Label"), ("operationId", "createAnOrderAndLabel"),
         ("description", C.ORDER_DESC.split("\n## Request\n")[0] + "\n" + "## Request\n" + C.ORDER_DESC.split("\n## Request\n", 1)[1]
-         .replace("`POST /v1/orders?requestId={uuid}[&format=BASE64]`\n\n", "", 1)),
+         .replace("`POST /v1/orders[?format=BASE64]`\n\n", "", 1)),
         ("parameters", common_params(True)),
         ("requestBody", {"required": True, "content": {"application/json": {"schema": ref("OrderRequest"), "examples": examples_for(req_ex)}}}),
         ("responses", order_resp)])
@@ -479,7 +472,7 @@ def build_openapi():
     pick_resp = OrderedDict(sorted(pick_resp.items(), key=lambda kv: int(kv[0])))
     pick_op = OrderedDict([
         ("tags", ["Create Order"]), ("summary", "Create Pickup Request"), ("operationId", "createPickupRequest"),
-        ("description", C.PICKUP_DESC.replace("`POST /v1/pickups?requestId={uuid}`\n\n", "", 1)),
+        ("description", C.PICKUP_DESC.replace("`POST /v1/pickups`\n\n", "", 1)),
         ("parameters", common_params(False)),
         ("requestBody", {"required": True, "content": {"application/json": {"schema": ref("PickupRequest"), "examples": examples_for(preq)}}}),
         ("responses", pick_resp)])

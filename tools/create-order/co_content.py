@@ -262,15 +262,11 @@ def order_other_errors():
         out.append(dict(http=http, name=name, response=response, mutate=mutate, drop_header=drop_header,
                         query=query, note=note))
 
-    add(400, "requestId missing", simple_error(400, "requestId query parameter is required.", "REQUEST_ID_REQUIRED", "requestId"),
-        query={"requestId": None})
-    add(400, "requestId not a UUID", simple_error(400, "requestId must be a valid UUID.", "INVALID_REQUEST_ID", "requestId"),
-        query={"requestId": "12345"})
     add(400, "format not supported", simple_error(400, "format: Invalid value. Accepted value is BASE64.", "INVALID_FORMAT", "format"),
         query={"format": "PNG"})
-    add(400, "X-Customer-Client-Id header missing",
-        simple_error(400, "X-Customer-Client-Id header is required.", "CUSTOMER_CLIENT_ID_REQUIRED", "X-Customer-Client-Id"),
-        drop_header="X-Customer-Client-Id")
+    add(400, "Customer-Client-Id header missing",
+        simple_error(400, "Customer-Client-Id header is required.", "CUSTOMER_CLIENT_ID_REQUIRED", "Customer-Client-Id"),
+        drop_header="Customer-Client-Id")
     add(400, "Malformed JSON",
         envelope(400, "Invalid JSON format. Please check your request body and try again.", None),
         note="The request body is not valid JSON.")
@@ -280,7 +276,7 @@ def order_other_errors():
     add(401, "Missing or unreadable Bearer token",
         envelope(401, "Invalid Bearer token: could not extract username", None))
     add(403, "Customer client not permitted",
-        simple_error(403, "Access denied for the supplied customer client ID.", "CUSTOMER_CLIENT_NOT_PERMITTED", "X-Customer-Client-Id"))
+        simple_error(403, "Access denied for the supplied customer client ID.", "CUSTOMER_CLIENT_NOT_PERMITTED", "Customer-Client-Id"))
     add(409, "Idempotency-Key reused with a different request",
         simple_error(409, "This Idempotency-Key was already used with a different request body.", "IDEMPOTENCY_KEY_REUSED",
                      "Idempotency-Key", ref=REF),
@@ -382,7 +378,7 @@ def pickup_cases():
     add(401, "Missing or unreadable Bearer token", None,
         envelope(401, "Invalid Bearer token: could not extract username", None, **t))
     add(403, "Customer client not permitted", None,
-        simple_error(403, "Access denied for the supplied customer client ID.", "CUSTOMER_CLIENT_NOT_PERMITTED", "X-Customer-Client-Id", **t))
+        simple_error(403, "Access denied for the supplied customer client ID.", "CUSTOMER_CLIENT_NOT_PERMITTED", "Customer-Client-Id", **t))
     add(404, "Booking not found", lambda b: setp(b, "booking_id", "PG000000000"),
         simple_error(404, "No order was found for this booking ID.", "BOOKING_NOT_FOUND", "booking_id", **t))
     add(409, "Pickup already requested", None,
@@ -404,18 +400,18 @@ def content_type_table():
     return "\n".join(f"| `{v}` | {d} |" for v, d in CONTENT_TYPES)
 
 
-ORDER_DESC = f"""Create one order for a carrier and get its shipping label in the same response. The order is created for the customer named in the `X-Customer-Client-Id` header.
+ORDER_DESC = f"""Create one order for a carrier and get its shipping label in the same response. The order is created for the customer named in the `Customer-Client-Id` header.
 
 ## Request
 
-`POST /v1/orders?requestId={{uuid}}[&format=BASE64]`
+`POST /v1/orders[?format=BASE64]`
 
 ### Headers
 
 | Header | Required | Value | Description |
 | --- | --- | --- | --- |
 | `Authorization` | Yes | `Bearer {{access_token}}` | Access token from **Authentication > Generate Token**. |
-| `X-Customer-Client-Id` | Yes | Customer client ID | The customer client the order is created for. |
+| `Customer-Client-Id` | Yes | Customer client ID | The customer client the order is created for. |
 | `Idempotency-Key` | No | UUID | Makes the call safe to retry. Send the same key only when you repeat the identical request. |
 | `Content-Type` | Yes | `application/json` | The body is JSON. |
 
@@ -423,7 +419,6 @@ ORDER_DESC = f"""Create one order for a carrier and get its shipping label in th
 
 | Parameter | Required | Description |
 | --- | --- | --- |
-| `requestId` | Yes | A UUID you generate for this call. Quote it when you contact support. |
 | `format` | No | Send `BASE64` to also receive the label as a Base64 string in `data.label.base64`. Without it, `base64` is `null` and you download the PDF from `data.label.url`. |
 
 ## Request body
@@ -483,7 +478,7 @@ Each dimension is converted to metres and rounded to four decimal places before 
 
 ## Response
 
-On success the API returns HTTP `201` with the booking, the price and the label.
+On success the API returns HTTP `201` with the booking, the price and the label. Every response has a `request_id`. Quote it when you contact support.
 
 | Field | Meaning |
 | --- | --- |
@@ -512,7 +507,7 @@ Every error uses the same envelope. Check the HTTP status first, then read `data
 | --- | --- |
 | 400 | The request is not valid. All field errors are returned together. Fix them and send the request again. |
 | 401 | The Bearer token is missing, expired or unreadable. |
-| 403 | Your client is not allowed to act for the `X-Customer-Client-Id`. |
+| 403 | Your client is not allowed to act for the `Customer-Client-Id`. |
 | 409 | The `Idempotency-Key` was used with a different request, or the tracking number already exists. |
 | 422 | The request is valid, but an add-on or the carrier is not available for this order. |
 | 429 | You sent too many requests. Wait, then retry. |
@@ -524,22 +519,16 @@ PICKUP_DESC = """Request a pickup for an order you already created with **Create
 
 ## Request
 
-`POST /v1/pickups?requestId={uuid}`
+`POST /v1/pickups`
 
 ### Headers
 
 | Header | Required | Value | Description |
 | --- | --- | --- | --- |
 | `Authorization` | Yes | `Bearer {access_token}` | Access token from **Authentication > Generate Token**. |
-| `X-Customer-Client-Id` | Yes | Customer client ID | The customer client that owns the order. |
+| `Customer-Client-Id` | Yes | Customer client ID | The customer client that owns the order. |
 | `Idempotency-Key` | No | UUID | Makes the call safe to retry. Send the same key only when you repeat the identical request. |
 | `Content-Type` | Yes | `application/json` | The body is JSON. |
-
-### Query parameters
-
-| Parameter | Required | Description |
-| --- | --- | --- |
-| `requestId` | Yes | A UUID you generate for this call. Quote it when you contact support. |
 
 ## Request body
 
@@ -569,7 +558,7 @@ Pickup errors use the same envelope and `data.errors[]` format as **Create an Or
 | --- | --- |
 | 400 | A field is missing or wrong, or the tracking number does not belong to the booking. |
 | 401 | The Bearer token is missing, expired or unreadable. |
-| 403 | Your client is not allowed to act for the `X-Customer-Client-Id`. |
+| 403 | Your client is not allowed to act for the `Customer-Client-Id`. |
 | 404 | No order exists for the `booking_id`. |
 | 409 | A pickup was already requested for the booking, or the `Idempotency-Key` was used with a different request. |
 | 429 | You sent too many requests. Wait, then retry. |
@@ -583,7 +572,7 @@ Use this flow:
 2. **Create an Order and Label** to book the order and get the label. Postman saves `booking_id` and `tracking_number` for you.
 3. **Create Pickup Request** to book the collection.
 
-Both requests send an `X-Customer-Client-Id` header and a `requestId` query parameter. Add an `Idempotency-Key` header to make retries safe."""
+Both requests send a `Customer-Client-Id` header. Add an `Idempotency-Key` header to make retries safe."""
 
 COLLECTION_DESC = """# PARCELPOINT GO API - Create Order
 

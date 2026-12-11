@@ -45,7 +45,7 @@ A token lasts one hour. When requests start returning `401`, run **Generate Toke
 | `recipient_parcelpoint_id` | The PARCELPOINT ID of the recipient location. Used by **Create Shipments**. |
 | `pickup_date` | A date as `YYYY-MM-DD`. Used by the home-pickup examples. |
 | `tracking_number` | A tracking number from **Create Shipments**. Used by **Get Shipment Label** and **Track a Shipment**. |
-| `customer_client_id` | The customer client the order is made for. Sent as the `X-Customer-Client-Id` header by **Create Order** and **Create Pickup Request**. |
+| `customer_client_id` | The customer client the order is made for. Sent as the `Customer-Client-Id` header by **Create Order** and **Create Pickup Request**. |
 | `order_reference` | Your reference for the order. Used by **Create Order**. |
 | `order_tracking_number` | The tracking number for the order. Letters and digits only. It must be unique, so change it for each new order. **Create Order** saves it, and **Create Pickup Request** uses it. |
 | `order_booking_id` | Leave empty. **Create Order** fills it in, and **Create Pickup Request** uses it. |
@@ -64,7 +64,7 @@ Your token needs the matching scope for each call. See [Authentication](/authent
 ## Try the Create Order flow
 
 1. **Generate Token** to get a token.
-2. **Create Order > Create an Order and Label** to book the order. Postman saves `order_booking_id` and `order_tracking_number`. Each send uses a new `requestId` and `Idempotency-Key`.
+2. **Create Order > Create an Order and Label** to book the order. Postman saves `order_booking_id` and `order_tracking_number`. Each send uses a new `Idempotency-Key`.
 3. **Create Order > Create Pickup Request** to book the pickup for that order.
 
 Every request has saved example responses: the successful results, every validation error, and the 401, 403, 404, 409, 422, 429, 500 and 503 responses. See [Create an order](/create-an-order) for the rules.

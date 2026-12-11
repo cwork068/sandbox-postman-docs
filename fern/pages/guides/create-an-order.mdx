@@ -15,15 +15,14 @@ Use this flow: get a token, create the order, then request the pickup. See [Auth
 
 ## Headers and query parameters
 
-Both calls use the same ones.
+Both calls use the same headers. Every response has a `request_id`. Quote it when you contact support.
 
 | Name | In | Required | Description |
 | --- | --- | --- | --- |
 | `Authorization` | Header | Yes | `Bearer <access_token>`. |
-| `X-Customer-Client-Id` | Header | Yes | The customer client the request is made for. |
+| `Customer-Client-Id` | Header | Yes | The customer client the request is made for. |
 | `Idempotency-Key` | Header | No | A UUID that makes the call safe to retry. Send the same key only when you repeat the identical request. |
 | `Content-Type` | Header | Yes | `application/json`. |
-| `requestId` | Query | Yes | A UUID you generate for the call. Quote it when you contact support. |
 | `format` | Query | No | Create Order only. `BASE64` also returns the label as Base64. |
 
 ## Create an order
@@ -32,9 +31,9 @@ Send one JSON object. An array is rejected.
 
 <CodeBlocks>
 ```bash title="cURL"
-curl -X POST "BASE_URL/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60" \
+curl -X POST "BASE_URL/v1/orders" \
   -H "Authorization: Bearer ACCESS_TOKEN" \
-  -H "X-Customer-Client-Id: YOUR_CUSTOMER_CLIENT_ID" \
+  -H "Customer-Client-Id: YOUR_CUSTOMER_CLIENT_ID" \
   -H "Idempotency-Key: 3f6c1d2e-8a4b-4c7d-9e10-2b3c4d5e6f70" \
   -H "Content-Type: application/json" \
   -d '{
@@ -87,13 +86,11 @@ curl -X POST "BASE_URL/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60"
 ```
 
 ```javascript title="JavaScript"
-const requestId = crypto.randomUUID();
-
-const res = await fetch(`BASE_URL/v1/orders?requestId=${requestId}`, {
+const res = await fetch("BASE_URL/v1/orders", {
   method: "POST",
   headers: {
     Authorization: `Bearer ${accessToken}`,
-    "X-Customer-Client-Id": "YOUR_CUSTOMER_CLIENT_ID",
+    "Customer-Client-Id": "YOUR_CUSTOMER_CLIENT_ID",
     "Idempotency-Key": crypto.randomUUID(),
     "Content-Type": "application/json",
   },
@@ -108,10 +105,9 @@ import requests
 
 res = requests.post(
     "BASE_URL/v1/orders",
-    params={"requestId": str(uuid.uuid4())},
     headers={
         "Authorization": f"Bearer {access_token}",
-        "X-Customer-Client-Id": "YOUR_CUSTOMER_CLIENT_ID",
+        "Customer-Client-Id": "YOUR_CUSTOMER_CLIENT_ID",
         "Idempotency-Key": str(uuid.uuid4()),
     },
     json=order,  # the dict shown in the cURL tab
@@ -235,9 +231,9 @@ Each dimension is converted to metres and rounded to four decimal places before 
 Book a pickup for an order you created. Send the `booking_id` and `tracking_number` from the order.
 
 ```bash
-curl -X POST "BASE_URL/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80" \
+curl -X POST "BASE_URL/v1/pickups" \
   -H "Authorization: Bearer ACCESS_TOKEN" \
-  -H "X-Customer-Client-Id: YOUR_CUSTOMER_CLIENT_ID" \
+  -H "Customer-Client-Id: YOUR_CUSTOMER_CLIENT_ID" \
   -H "Idempotency-Key: 7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d" \
   -H "Content-Type: application/json" \
   -d '{
@@ -306,7 +302,7 @@ Do not depend on the order of errors.
 | --- | --- | --- |
 | 400 | A field, header or query parameter is not valid. | Fix every error in the list, then send it again. |
 | 401 | The token is missing, expired or unreadable. | Get a new token. |
-| 403 | Your client cannot act for this `X-Customer-Client-Id`. | Check the customer client ID. |
+| 403 | Your client cannot act for this `Customer-Client-Id`. | Check the customer client ID. |
 | 404 | Pickup only. No order exists for the `booking_id`. | Check the booking ID. |
 | 409 | The `Idempotency-Key` was used with a different request, a pickup already exists, or the tracking number is a duplicate. | Use a new key or a new tracking number. |
 | 422 | The request is valid, but an add-on or the carrier is not available for it. | Remove the add-on or change the carrier. |

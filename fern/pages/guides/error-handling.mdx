@@ -82,7 +82,7 @@ When this happens the body `status_code` is 207. Retry only the failed items.
 | --- | --- | --- |
 | 400 | No | Fix the request. A retry returns the same error. |
 | 401 | After a fix | Get a new token, and check that its scope matches the call. |
-| 403 | After a fix | Check the `X-Customer-Client-Id`. |
+| 403 | After a fix | Check the `Customer-Client-Id`. |
 | 404 | No | Check the tracking number or booking ID. A label can be missing until it is ready. |
 | 409 | After a fix | Use a new `Idempotency-Key` or tracking number. Resend the same key only to repeat the identical request. |
 | 422 | After a fix | Remove the add-on or change the carrier. |
