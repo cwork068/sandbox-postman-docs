@@ -21,6 +21,11 @@
   --pp-link: #b93a07;            /* AA contrast on white for text links */
   --pp-glow: rgba(242, 80, 16, 0.14);
 
+  /* Primary button colors (same in both themes) */
+  --pp-btn-bg: #f25010;          /* default background */
+  --pp-btn-fg: #ffffff;          /* label and icon */
+  --pp-btn-bg-hover: #d4450e;    /* hover background */
+
   --pp-radius-card: 18px;
   --pp-radius-code: 12px;
   --pp-radius-pill: 980px;
@@ -291,15 +296,42 @@ body,
 
 .pp-btn:hover { transform: translateY(-1px); }
 
+/* Primary button: brand orange fill, white label and icon, darker orange on hover.
+   Same in light and dark mode. */
 .pp-btn-primary {
-  background-color: var(--pp-accent-strong);
-  color: #ffffff !important;
+  background-color: var(--pp-btn-bg);
+  color: var(--pp-btn-fg) !important;
 }
 
-.pp-btn-primary:hover { background-color: var(--pp-accent); }
+.pp-btn-primary:hover { background-color: var(--pp-btn-bg-hover); }
 
-/* Dark mode: the lighter orange needs dark text for contrast */
-.dark .pp-btn-primary { color: #000000 !important; }
+/* Fern's own primary buttons (the API reference "Try it" button and filled primary buttons).
+   The extra element selector beats Fern's utility classes, including their :hover rules. */
+button.fern-try-it-button,
+button.fern-button.filled.primary,
+button.fern-button.solid.primary,
+a.fern-button.filled.primary,
+a.fern-button.solid.primary {
+  background-color: var(--pp-btn-bg);
+  color: var(--pp-btn-fg);
+  border-color: var(--pp-btn-bg);
+}
+
+button.fern-try-it-button:hover,
+button.fern-button.filled.primary:hover,
+button.fern-button.solid.primary:hover,
+a.fern-button.filled.primary:hover,
+a.fern-button.solid.primary:hover {
+  background-color: var(--pp-btn-bg-hover);
+  border-color: var(--pp-btn-bg-hover);
+}
+
+button.fern-try-it-button svg,
+button.fern-button.filled.primary svg,
+button.fern-button.solid.primary svg {
+  color: var(--pp-btn-fg);
+  stroke: currentColor;
+}
 
 .pp-btn-secondary {
   background-color: transparent;
