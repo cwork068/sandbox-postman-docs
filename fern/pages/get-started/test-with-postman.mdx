@@ -16,7 +16,7 @@ Copy each link, or open it and save the file.
 | Environment | [parcelpoint-go-api.postman_environment.json](https://raw.githubusercontent.com/cwork068/sandbox-postman-docs/main/postman/parcelpoint-go-api.postman_environment.json) |
 | Create Order collection (documented, on its own) | [parcelpoint-go-create-order.postman_collection.json](https://raw.githubusercontent.com/cwork068/sandbox-postman-docs/main/postman/parcelpoint-go-create-order.postman_collection.json) |
 
-The main collection already has the **Create Order** folder. The separate Create Order collection has only **Generate Token** and **Create Order**, so you can use it alone. Both use the same environment.
+The main collection already has the **Create Order** folder. The separate Create Order collection has only **Generate Token** and the **Create Order** folder, so you can use it alone. Both use the same environment.
 
 ## Set up
 
@@ -64,7 +64,7 @@ Your token needs the matching scope for each call. See [Authentication](/authent
 ## Try the Create Order flow
 
 1. **Generate Token** to get a token.
-2. **Create Order > Create Order** to book the order. Postman saves `order_booking_id` and `order_tracking_number`. Each send uses a new `requestId` and `Idempotency-Key`.
+2. **Create Order > Create an Order and Label** to book the order. Postman saves `order_booking_id` and `order_tracking_number`. Each send uses a new `requestId` and `Idempotency-Key`.
 3. **Create Order > Create Pickup Request** to book the pickup for that order.
 
 Every request has saved example responses: the successful results, every validation error, and the 401, 403, 404, 409, 422, 429, 500 and 503 responses. See [Create an order](/create-an-order) for the rules.
