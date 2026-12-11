@@ -14,12 +14,15 @@ Copy each link, or open it and save the file.
 | --- | --- |
 | Collection | [parcelpoint-go-api.postman_collection.json](https://raw.githubusercontent.com/cwork068/sandbox-postman-docs/main/postman/parcelpoint-go-api.postman_collection.json) |
 | Environment | [parcelpoint-go-api.postman_environment.json](https://raw.githubusercontent.com/cwork068/sandbox-postman-docs/main/postman/parcelpoint-go-api.postman_environment.json) |
+| Create Order collection (documented, on its own) | [parcelpoint-go-create-order.postman_collection.json](https://raw.githubusercontent.com/cwork068/sandbox-postman-docs/main/postman/parcelpoint-go-create-order.postman_collection.json) |
+
+The main collection already has the **Create Order** folder. The separate Create Order collection has only **Generate Token** and **Create Order**, so you can use it alone. Both use the same environment.
 
 ## Set up
 
 1. In Postman, click **Import**, paste the collection link, and press **Enter**. Do the same for the environment link. You can also drop in the saved files.
 2. In the top-right environment menu, select **PARCELPOINT GO API - Environment**.
-3. Open the environment and fill in `base_url`, `client_id` and `client_secret`. Put your values in the **Current value** column. Postman keeps current values on your machine and does not sync them.
+3. Open the environment and fill in `base_url`, `client_id`, `client_secret` and `customer_client_id`. Put your values in the **Current value** column. Postman keeps current values on your machine and does not sync them.
 4. Save the environment.
 
 ## Send your first request
@@ -42,6 +45,11 @@ A token lasts one hour. When requests start returning `401`, run **Generate Toke
 | `recipient_parcelpoint_id` | The PARCELPOINT ID of the recipient location. Used by **Create Shipments**. |
 | `pickup_date` | A date as `YYYY-MM-DD`. Used by the home-pickup examples. |
 | `tracking_number` | A tracking number from **Create Shipments**. Used by **Get Shipment Label** and **Track a Shipment**. |
+| `customer_client_id` | The customer client the order is made for. Sent as the `X-Customer-Client-Id` header by **Create Order** and **Create Pickup Request**. |
+| `order_reference` | Your reference for the order. Used by **Create Order**. |
+| `order_tracking_number` | The tracking number for the order. Letters and digits only. It must be unique, so change it for each new order. **Create Order** saves it, and **Create Pickup Request** uses it. |
+| `order_booking_id` | Leave empty. **Create Order** fills it in, and **Create Pickup Request** uses it. |
+| `order_pickup_date` | The pickup date and time, such as `2026-12-15T00:00:00+11:00`. It cannot be in the past, on a weekend or on a holiday. |
 
 ## Try the full flow
 
@@ -52,6 +60,14 @@ A token lasts one hour. When requests start returning `401`, run **Generate Toke
 5. **Track a Shipment** to see the status and events.
 
 Your token needs the matching scope for each call. See [Authentication](/authentication).
+
+## Try the Create Order flow
+
+1. **Generate Token** to get a token.
+2. **Create Order > Create Order** to book the order. Postman saves `order_booking_id` and `order_tracking_number`. Each send uses a new `requestId` and `Idempotency-Key`.
+3. **Create Order > Create Pickup Request** to book the pickup for that order.
+
+Every request has saved example responses: the successful results, every validation error, and the 401, 403, 404, 409, 422, 429, 500 and 503 responses. See [Create an order](/create-an-order) for the rules.
 
 ## Keep your credentials safe
 

@@ -1,6 +1,6 @@
 ---
 title: Errors and status codes
-description: The HTTP status codes the PARCELPOINT GO API returns and what each one means.
+description: The HTTP status codes the PARCELPOINT GO API returns, and the error codes for Create Order and Create Pickup Request.
 slug: errors-and-status-codes
 ---
 
@@ -8,11 +8,15 @@ slug: errors-and-status-codes
 
 | Status | Meaning | Where you see it |
 | --- | --- | --- |
-| 200 | The request succeeded. | All endpoints. |
+| 200 | The request succeeded. | Most endpoints. |
+| 201 | The order or pickup was created. | Create Order, Create Pickup Request. |
 | 400 | The request is not valid. | All endpoints. Fix it before you retry. |
 | 401 | The token is missing or invalid, or it lacks the scope. The token endpoint also returns it for bad client credentials. | All endpoints. |
-| 404 | The shipment or label was not found, or the label is not ready. | Labels, bulk labels, tracking. |
-| 429 | You sent too many requests. | Tracking and rates. |
+| 403 | Your client cannot act for the `X-Customer-Client-Id`. | Create Order, Create Pickup Request. |
+| 404 | The shipment, label or booking was not found, or the label is not ready. | Labels, bulk labels, tracking, Create Pickup Request. |
+| 409 | The request conflicts with an earlier one. | Create Order, Create Pickup Request. |
+| 422 | The request is valid, but the order cannot be made as asked. | Create Order. |
+| 429 | You sent too many requests. | Tracking, rates, Create Order, Create Pickup Request. |
 | 500 | An internal error occurred. | All endpoints. |
 | 503 | A service the endpoint depends on is unavailable. | All endpoints. |
 
@@ -24,6 +28,52 @@ A body `status_code` of 207 means a batch partly succeeded. See [Error handling]
 | --- | --- | --- |
 | 400 | `invalid_request` | A required field is missing, blank or wrong. |
 | 401 | `invalid_client` | The client is unknown or disabled, or the secret is wrong. |
+
+## Create Order and Create Pickup Request errors
+
+These endpoints return `data.errors[]`. Each error has a `field`, a `code` and a `message`. Branch on the `code`.
+
+### How validation codes are built
+
+A code is built from the field path in uppercase. Dots become underscores, and `address` is left out. For example, `destination.address.postcode` becomes `DESTINATION_POSTCODE`.
+
+| Code pattern | Meaning | Example |
+| --- | --- | --- |
+| `<FIELD>_REQUIRED` | A required field is missing. | `ORIGIN_FIRST_NAME_REQUIRED` |
+| `<FIELD>_TOO_SHORT` | The value is shorter than the minimum. | `ORIGIN_LAST_NAME_TOO_SHORT` |
+| `<FIELD>_TOO_LONG` | The value is longer than the maximum. | `DESTINATION_EMAIL_TOO_LONG` |
+| `<FIELD>_BLANK` | The value is whitespace only. | `ORIGIN_BUSINESS_NAME_BLANK` |
+| `INVALID_<FIELD>_FORMAT` | The value has the wrong format or characters. | `INVALID_DESTINATION_POSTCODE_FORMAT` |
+| `INVALID_<FIELD>` | The value is not one of the accepted values. | `INVALID_DESTINATION_STATE` |
+| `<FIELD>_MUST_BE_NUMERIC` | A number was sent as a string. | `PARCEL_WEIGHT_KG_MUST_BE_NUMERIC` |
+| `<FIELD>_MUST_BE_GREATER_THAN_ZERO` | The number is zero or negative. | `PARCEL_LENGTH_CM_MUST_BE_GREATER_THAN_ZERO` |
+
+### Specific codes
+
+| HTTP | Code | Meaning |
+| --- | --- | --- |
+| 400 | `REQUEST_ID_REQUIRED` | The `requestId` query parameter is missing. |
+| 400 | `INVALID_REQUEST_ID` | The `requestId` is not a UUID. |
+| 400 | `INVALID_FORMAT` | The `format` query parameter is not `BASE64`. |
+| 400 | `CUSTOMER_CLIENT_ID_REQUIRED` | The `X-Customer-Client-Id` header is missing. |
+| 400 | `INVALID_CARRIER_CODE` | The `carrier_code` is not supported. |
+| 400 | `ORIGIN_REQUIRED`, `DESTINATION_REQUIRED`, `PARCEL_REQUIRED` | The object is missing. |
+| 400 | `PARCEL_WEIGHT_LIMIT_EXCEEDED` | The applicable weight is above 25 kg. |
+| 400 | `TRACKING_NUMBER_MISMATCH` | Pickup only. The tracking number does not belong to the booking. |
+| 400 | `PICKUP_DATE_IN_PAST` | The pickup date is in the past. |
+| 400 | `PICKUP_DATE_WEEKEND` | The pickup date is on a weekend. |
+| 400 | `PICKUP_DATE_HOLIDAY` | The pickup date is on a holiday. |
+| 403 | `CUSTOMER_CLIENT_NOT_PERMITTED` | Your client cannot act for this customer client. |
+| 404 | `BOOKING_NOT_FOUND` | Pickup only. No order exists for the booking ID. |
+| 409 | `IDEMPOTENCY_KEY_REUSED` | The key was already used with a different request. |
+| 409 | `DUPLICATE_TRACKING_NUMBER` | An order with this tracking number already exists. |
+| 409 | `PICKUP_ALREADY_REQUESTED` | A pickup was already requested for the booking. |
+| 422 | `SIGNATURE_ON_DELIVERY_NOT_AVAILABLE` | Signature on delivery is not available for this order. |
+| 422 | `PARCEL_PROTECTION_NOT_AVAILABLE` | Parcel protection is not available for this order. |
+| 422 | `CARRIER_NOT_AVAILABLE` | The carrier does not service this origin and destination. |
+| 429 | `RATE_LIMIT_EXCEEDED` | You sent too many requests. |
+| 500 | `INTERNAL_ERROR` | An unexpected error. Quote the `request_id`. |
+| 503 | `SERVICE_UNAVAILABLE` | The service is temporarily unavailable. |
 
 ## Tracking error codes
 

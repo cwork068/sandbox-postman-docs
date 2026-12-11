@@ -1,0 +1,320 @@
+---
+title: Create an order
+description: Create an order with a carrier, get its label, and book a pickup. Includes every validation rule and error.
+slug: create-an-order
+---
+
+The carrier management module has two calls:
+
+| Call | What it does |
+| --- | --- |
+| `POST /v1/orders` | Creates an order with a carrier and returns the price and the label. |
+| `POST /v1/pickups` | Books a pickup for an order you created. |
+
+Use this flow: get a token, create the order, then request the pickup. See [Authentication](/authentication) for the token.
+
+## Headers and query parameters
+
+Both calls use the same ones.
+
+| Name | In | Required | Description |
+| --- | --- | --- | --- |
+| `Authorization` | Header | Yes | `Bearer <access_token>`. |
+| `X-Customer-Client-Id` | Header | Yes | The customer client the request is made for. |
+| `Idempotency-Key` | Header | No | A UUID that makes the call safe to retry. Send the same key only when you repeat the identical request. |
+| `Content-Type` | Header | Yes | `application/json`. |
+| `requestId` | Query | Yes | A UUID you generate for the call. Quote it when you contact support. |
+| `format` | Query | No | Create Order only. `BASE64` also returns the label as Base64. |
+
+## Create an order
+
+Send one JSON object. An array is rejected.
+
+<CodeBlocks>
+```bash title="cURL"
+curl -X POST "BASE_URL/v1/orders?requestId=6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60" \
+  -H "Authorization: Bearer ACCESS_TOKEN" \
+  -H "X-Customer-Client-Id: YOUR_CUSTOMER_CLIENT_ID" \
+  -H "Idempotency-Key: 3f6c1d2e-8a4b-4c7d-9e10-2b3c4d5e6f70" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "carrier_code": "YTO",
+    "reference": "HB2-ORD-100045",
+    "tracking_number": "HB2T000100045",
+    "origin": {
+      "business_name": "Acme Pty Ltd",
+      "first_name": "Jane",
+      "last_name": "Doe",
+      "email": "jane@acme.com.au",
+      "phone": "0412345678",
+      "address": {
+        "line1": "1 George St",
+        "line2": "Level 2",
+        "suburb": "SYDNEY",
+        "state": "NSW",
+        "postcode": "2000",
+        "country": "AU"
+      }
+    },
+    "destination": {
+      "business_name": null,
+      "first_name": "Tom",
+      "last_name": "Lee",
+      "email": "tom@example.com",
+      "phone": "0498765432",
+      "address": {
+        "line1": "5 Queen St",
+        "line2": null,
+        "suburb": "MELBOURNE",
+        "state": "VIC",
+        "postcode": "3000",
+        "country": "AU"
+      }
+    },
+    "parcel": {
+      "weight_kg": 1.5,
+      "length_cm": 20,
+      "width_cm": 15,
+      "height_cm": 10,
+      "value_aud": 50.00,
+      "content_type": "CLOTHING_APPAREL"
+    },
+    "additional": {
+      "signature_on_delivery": false,
+      "parcel_protection": false
+    }
+  }'
+```
+
+```javascript title="JavaScript"
+const requestId = crypto.randomUUID();
+
+const res = await fetch(`BASE_URL/v1/orders?requestId=${requestId}`, {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${accessToken}`,
+    "X-Customer-Client-Id": "YOUR_CUSTOMER_CLIENT_ID",
+    "Idempotency-Key": crypto.randomUUID(),
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify(order), // the object shown in the cURL tab
+});
+const { status_code, message, data } = await res.json();
+```
+
+```python title="Python"
+import uuid
+import requests
+
+res = requests.post(
+    "BASE_URL/v1/orders",
+    params={"requestId": str(uuid.uuid4())},
+    headers={
+        "Authorization": f"Bearer {access_token}",
+        "X-Customer-Client-Id": "YOUR_CUSTOMER_CLIENT_ID",
+        "Idempotency-Key": str(uuid.uuid4()),
+    },
+    json=order,  # the dict shown in the cURL tab
+)
+body = res.json()
+```
+</CodeBlocks>
+
+### Success
+
+The API returns HTTP `201`.
+
+```json
+{
+  "timestamp": "2026-12-09T10:15:30",
+  "request_id": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+  "status_code": 201,
+  "message": "Order created",
+  "data": {
+    "booking_id": "PG000104512",
+    "reference": "HB2-ORD-100045",
+    "tracking_number": "HB2T000100045",
+    "carrier": "YTO",
+    "parcel": { "applicable_weight_kg": 1.5 },
+    "price": {
+      "currency": "AUD",
+      "base_rate": "9.52",
+      "addons": [],
+      "surcharges": [
+        { "code": "FUEL", "name": "Fuel Surcharge", "amount": "4.76" },
+        { "code": "GST", "name": "GST", "amount": "1.43" }
+      ],
+      "total": "15.71"
+    },
+    "label": {
+      "format": "PDF",
+      "size": "4x6",
+      "url": "https://<label-cdn>/labels/HB2T000100045/2f9c0d1e.pdf",
+      "base64": null
+    }
+  }
+}
+```
+
+- Save `booking_id`. You need it to request a pickup.
+- `label.url` is the PDF. Add `format=BASE64` to the query to also get the label in `label.base64`.
+- GST in `surcharges` includes the add-ons, and `total` includes everything.
+
+### Add-ons
+
+Set `signature_on_delivery` or `parcel_protection` to `true` to add them. Each one then appears in `price.addons` with its amount.
+
+```json
+"addons": [
+  { "code": "PARCEL_PROTECTION", "name": "Parcel Protection", "amount": "18.16" },
+  { "code": "SIGNATURE_ON_DELIVERY", "name": "Signature on Delivery", "amount": "2.00" }
+]
+```
+
+If an add-on is not available for the carrier, lane or value, the order is **not** created without it. The API returns `422` with `SIGNATURE_ON_DELIVERY_NOT_AVAILABLE` or `PARCEL_PROTECTION_NOT_AVAILABLE`.
+
+## Validation rules
+
+Create Order checks the same rules as [Create a shipment](/create-a-shipment). Here the two parties are `origin` (the sender) and `destination` (the recipient), and both are full street addresses. Every failed field is returned together.
+
+### Order
+
+| Field | Required | Rules |
+| --- | --- | --- |
+| `carrier_code` | Yes | A supported carrier code, for example `YTO`. |
+| `reference` | Recommended | Your own reference. Returned in the response and in every error. |
+| `tracking_number` | Yes | Letters and digits only. Must be unique. |
+| `origin`, `destination`, `parcel` | Yes | Objects. A missing one is rejected. |
+| `additional` | No | Omitted or null flags mean not enabled. |
+
+### Contact
+
+| Field | Origin | Destination | Rules |
+| --- | --- | --- | --- |
+| `first_name` | Required | Required | 2 to 100 characters. Letters, spaces, apostrophe, hyphen and parentheses only. |
+| `last_name` | Required | Required | Same as `first_name`. |
+| `business_name` | Optional | Optional | Maximum 100 characters. Letters, spaces, period, comma, apostrophe and hyphen only. Empty or null is allowed. Whitespace only is rejected. |
+| `email` | Optional | Required | Valid email. Maximum 100 characters. |
+| `phone` | Optional | Required | Optional leading `+`, then 10 to 20 digits, spaces, hyphens or parentheses. |
+
+### Address
+
+| Field | Required | Rules |
+| --- | --- | --- |
+| `address.line1` | Yes | Street address. |
+| `address.line2` | No | Optional address line. |
+| `address.suburb` | Yes | Suburb. |
+| `address.state` | Yes | `NSW`, `VIC`, `QLD`, `WA`, `SA`, `TAS`, `NT` or `ACT`. |
+| `address.postcode` | Yes | 4 to 6 digits. Use the real four-digit postcode and keep leading zeroes. |
+| `address.country` | Yes | Exactly `AU`, in uppercase. |
+
+### Parcel
+
+| Field | Required | Rules |
+| --- | --- | --- |
+| `weight_kg` | Yes | A number greater than 0. Not a string. |
+| `length_cm`, `width_cm`, `height_cm` | Yes | Numbers greater than 0. Not strings. |
+| `value_aud` | Conditional | A number. Required and greater than 0 when `parcel_protection` is `true`. |
+| `content_type` | Yes | One of the values below, in uppercase. |
+
+`DOCUMENTS`, `CLOTHING_APPAREL`, `BOOKS_STATIONERY`, `HEALTH_BEAUTY`, `TOYS_GAMES`, `FOOD_PERISHABLES`, `HOMEWARES`, `JEWELLERY_ACCESSORIES`, `AUTOMOTIVE_PARTS`, `ELECTRONICS` and `OTHER`.
+
+### Weight limit
+
+An order is accepted only when its applicable weight is 25 kg or less. The applicable weight is the greater of the actual weight and the cubic weight.
+
+```text
+Cubic weight (kg) = length (m) x width (m) x height (m) x 250
+Applicable weight (kg) = MAX(actual weight, cubic weight)
+```
+
+Each dimension is converted to metres and rounded to four decimal places before it is multiplied. A 5 kg parcel that is 60 x 50 x 40 cm has a cubic weight of 30 kg, so it is rejected.
+
+## Create a pickup request
+
+Book a pickup for an order you created. Send the `booking_id` and `tracking_number` from the order.
+
+```bash
+curl -X POST "BASE_URL/v1/pickups?requestId=9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80" \
+  -H "Authorization: Bearer ACCESS_TOKEN" \
+  -H "X-Customer-Client-Id: YOUR_CUSTOMER_CLIENT_ID" \
+  -H "Idempotency-Key: 7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "booking_id": "PG000104512",
+    "tracking_number": "HB2T000100045",
+    "pickup_date": "2026-12-15T00:00:00+11:00"
+  }'
+```
+
+| Field | Required | Rules |
+| --- | --- | --- |
+| `booking_id` | Yes | The `booking_id` from Create Order. |
+| `tracking_number` | Yes | The order's tracking number. It must belong to the booking. |
+| `pickup_date` | Yes | A real date and time in ISO 8601 with an offset. Not in the past, on a weekend or on a holiday. |
+
+The API returns HTTP `201`.
+
+```json
+{
+  "timestamp": "2026-12-09T10:20:05",
+  "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+  "status_code": 201,
+  "message": "Pickup requested",
+  "data": {
+    "pickup_id": "PU000000871",
+    "booking_id": "PG000104512",
+    "tracking_number": "HB2T000100045",
+    "pickup_date": "2026-12-15T00:00:00+11:00",
+    "estimated_delivery_days": 4
+  }
+}
+```
+
+## Errors
+
+Both calls return every error in one envelope. Read the HTTP status first, then `data.errors`.
+
+```json
+{
+  "timestamp": "2026-12-09T10:15:30",
+  "request_id": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+  "status_code": 400,
+  "message": "Order validation failed",
+  "data": {
+    "reference": "HB2-ORD-100045",
+    "errors": [
+      {
+        "field": "destination.address.postcode",
+        "code": "INVALID_DESTINATION_POSTCODE_FORMAT",
+        "message": "destination.address.postcode: Invalid postcode."
+      }
+    ]
+  }
+}
+```
+
+| Part | Use it to |
+| --- | --- |
+| `field` | Find the field to fix. Empty when the error is not about one field. |
+| `code` | Decide what your code does. Codes do not change. |
+| `message` | Show a person what is wrong. |
+
+Do not depend on the order of errors.
+
+| HTTP | Meaning | What to do |
+| --- | --- | --- |
+| 400 | A field, header or query parameter is not valid. | Fix every error in the list, then send it again. |
+| 401 | The token is missing, expired or unreadable. | Get a new token. |
+| 403 | Your client cannot act for this `X-Customer-Client-Id`. | Check the customer client ID. |
+| 404 | Pickup only. No order exists for the `booking_id`. | Check the booking ID. |
+| 409 | The `Idempotency-Key` was used with a different request, a pickup already exists, or the tracking number is a duplicate. | Use a new key or a new tracking number. |
+| 422 | The request is valid, but an add-on or the carrier is not available for it. | Remove the add-on or change the carrier. |
+| 429 | You sent too many requests. | Wait, then retry. See [Rate limits](/rate-limits). |
+| 500, 503 | A server error. | Retry with an increasing delay. |
+
+The full list of codes is in [Errors and status codes](/errors-and-status-codes).
+
+## Retry safely
+
+Add an `Idempotency-Key` to every call. If a call times out, send the **same request with the same key**. You get the original result and no second order. Use a new key for every new order.

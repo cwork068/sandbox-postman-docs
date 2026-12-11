@@ -7,11 +7,17 @@ slug: glossary
 | Term | Meaning |
 | --- | --- |
 | **Access token** | A short-lived Bearer token you get from the token endpoint and send with each call. |
-| **Booking ID** (`booking_id`) | The ID of a booked shipment, returned when you create it. |
+| **Applicable weight** | The greater of the actual weight and the cubic weight. An order above 25 kg is rejected. |
+| **Booking ID** (`booking_id`) | The ID of a booked shipment or order, returned when you create it. |
+| **Carrier code** (`carrier_code`) | The carrier that delivers an order, for example `YTO`. |
 | **Client credentials** | The client ID and client secret you use to get a token. |
+| **Customer client ID** (`X-Customer-Client-Id`) | The header that names the customer client a Create Order or pickup call is made for. |
 | **H2H** | Home to home delivery. |
 | **H2PP** | Home to PARCELPOINT delivery. |
+| **Idempotency key** (`Idempotency-Key`) | A UUID header that makes a call safe to retry. The same key with the same request cannot create a second order. |
+| **Order** | A booking made with a carrier through Create Order. It returns a price and a label. |
 | **PARCELPOINT** | A collection or drop-off location. Its `parcelpoint_id` identifies it. |
+| **Pickup request** | A request for the carrier to collect an order from its origin address. |
 | **PP2H** | PARCELPOINT to home delivery. |
 | **PP2PP** | PARCELPOINT to PARCELPOINT delivery. |
 | **Product type** (`product_type`) | The delivery type of a shipment: `PP2PP`, `PP2H`, `H2PP` or `H2H`. |

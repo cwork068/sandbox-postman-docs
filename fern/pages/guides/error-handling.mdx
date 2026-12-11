@@ -34,6 +34,31 @@ The tracking endpoint uses `status` instead of `status_code`. Its rate-limit err
 }
 ```
 
+### Create Order and Create Pickup Request
+
+These two endpoints list every failed field in `data.errors[]`. Each error has a `field`, a `code` and a `message`.
+
+```json
+{
+  "timestamp": "2026-12-09T10:15:30",
+  "request_id": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+  "status_code": 400,
+  "message": "Order validation failed",
+  "data": {
+    "reference": "HB2-ORD-100045",
+    "errors": [
+      {
+        "field": "destination.address.postcode",
+        "code": "INVALID_DESTINATION_POSTCODE_FORMAT",
+        "message": "destination.address.postcode: Invalid postcode."
+      }
+    ]
+  }
+}
+```
+
+Branch on the `code`, and show the `message` to a person. See [Create an order](/create-an-order) and [Errors and status codes](/errors-and-status-codes).
+
 ### Token endpoint
 
 `POST /v2/oauth/token` uses the OAuth format:
@@ -57,8 +82,11 @@ When this happens the body `status_code` is 207. Retry only the failed items.
 | --- | --- | --- |
 | 400 | No | Fix the request. A retry returns the same error. |
 | 401 | After a fix | Get a new token, and check that its scope matches the call. |
-| 404 | No | Check the tracking number. A label can be missing until it is ready. |
-| 429 | Yes | Wait, then retry. Use the time in the message if there is one. |
+| 403 | After a fix | Check the `X-Customer-Client-Id`. |
+| 404 | No | Check the tracking number or booking ID. A label can be missing until it is ready. |
+| 409 | After a fix | Use a new `Idempotency-Key` or tracking number. Resend the same key only to repeat the identical request. |
+| 422 | After a fix | Remove the add-on or change the carrier. |
+| 429 | Yes | Wait, then retry. Use `Retry-After` or the time in the message if there is one. |
 | 500 | Yes, a few times | Retry with an increasing delay. |
 | 503 | Yes | Retry with an increasing delay. |
 

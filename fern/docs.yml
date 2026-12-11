@@ -118,6 +118,8 @@ navigation:
         contents:
           - page: Create a shipment
             path: pages/guides/create-a-shipment.mdx
+          - page: Create an order
+            path: pages/guides/create-an-order.mdx
           - page: Get shipping labels
             path: pages/guides/get-shipping-labels.mdx
           - page: Track a shipment

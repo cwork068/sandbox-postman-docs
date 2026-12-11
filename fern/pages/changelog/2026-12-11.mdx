@@ -1,0 +1,12 @@
+---
+title: Create Order and Create Pickup Request
+description: Create an order with a carrier, get its label, and book a pickup.
+---
+
+Two new endpoints are in the API reference under **Create Order**.
+
+- `POST /v1/orders` creates an order and returns the price and the label. Add `format=BASE64` to get the label as Base64.
+- `POST /v1/pickups` books a pickup for an order.
+- Create Order applies the same validation rules as Create Shipments. Every failed field comes back in one response, each with a `field`, a `code` and a `message`.
+- Both endpoints return `401`, `403`, `409`, `422`, `429`, `500` and `503` in the same format.
+- A new guide, [Create an order](/create-an-order), explains the rules, and the Postman collection has a new **Create Order** folder.
