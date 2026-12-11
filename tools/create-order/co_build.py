@@ -417,7 +417,8 @@ OA_KEEP_400 = {"carrier_code unknown", "origin.first_name missing", "destination
                "parcel.weight_kg zero", "Applicable weight above 22 kg (cubic weight)", "multiple validation errors"}
 OA_KEEP_OTHER = {"Missing or unreadable Bearer token", "Customer client not permitted",
                  "Idempotency-Key reused with a different request", "Signature on delivery not available",
-                 "Parcel protection not available", "Internal server error"}
+                 "Parcel protection not available", "Carrier not available for this lane",
+                 "Internal server error"}
 
 
 def build_openapi():

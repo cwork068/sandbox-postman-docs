@@ -227,14 +227,14 @@ def order_cases():
         return setp(b, "parcel.weight_kg", 30)
     add("Parcel", "Applicable weight above 22 kg (actual weight)", heavy,
         [verr("parcel.weight_kg", "PARCEL_WEIGHT_LIMIT_EXCEEDED",
-              "", "Applicable weight exceeds 22 kg. Order cannot be processed.")])
+              "", "The parcel weight or dimensions exceed the maximum size supported by the available carriers.")])
 
     def cubic(b):
         b["parcel"].update({"weight_kg": 5, "length_cm": 60, "width_cm": 50, "height_cm": 40})
         return b
     add("Parcel", "Applicable weight above 22 kg (cubic weight)", cubic,
         [verr("parcel.weight_kg", "PARCEL_WEIGHT_LIMIT_EXCEEDED",
-              "", "Applicable weight exceeds 22 kg. Order cannot be processed.")])
+              "", "The parcel weight or dimensions exceed the maximum size supported by the available carriers.")])
 
     # --- multiple errors in one response
     def many(b):
@@ -289,8 +289,8 @@ def order_other_errors():
                      "PARCEL_PROTECTION_NOT_AVAILABLE", "additional.parcel_protection", ref=REF),
         mutate=lambda b: setp(b, "additional.parcel_protection", True))
     add(422, "Carrier not available for this lane",
-        simple_error(422, "The selected carrier does not service this origin and destination.",
-                     "CARRIER_NOT_AVAILABLE", "carrier_code", ref=REF))
+        simple_error(422, "No service is available for this order on the selected route. Check the origin and destination, or choose a different carrier.",
+                     "CARRIER_NOT_AVAILABLE", ref=REF))
     add(500, "Internal server error",
         simple_error(500, "An unexpected error occurred. Quote the request_id when you contact support.", "INTERNAL_ERROR"))
     add(503, "Service unavailable",

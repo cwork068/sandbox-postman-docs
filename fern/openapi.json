@@ -8314,6 +8314,56 @@
                     }
                   }
                 },
+                "carrier-not-available-for-this-lane": {
+                  "summary": "Carrier not available for this lane",
+                  "value": {
+                    "carrier_code": "YTO",
+                    "reference": "HB2-ORD-100045",
+                    "tracking_number": "HB2T000100045",
+                    "origin": {
+                      "business_name": "Acme Pty Ltd",
+                      "first_name": "Jane",
+                      "last_name": "Doe",
+                      "email": "jane@acme.com.au",
+                      "phone": "0412345678",
+                      "address": {
+                        "line1": "1 George St",
+                        "line2": "Level 2",
+                        "suburb": "SYDNEY",
+                        "state": "NSW",
+                        "postcode": "2000",
+                        "country": "AU"
+                      }
+                    },
+                    "destination": {
+                      "business_name": null,
+                      "first_name": "Tom",
+                      "last_name": "Lee",
+                      "email": "tom@example.com",
+                      "phone": "0498765432",
+                      "address": {
+                        "line1": "5 Queen St",
+                        "line2": null,
+                        "suburb": "MELBOURNE",
+                        "state": "VIC",
+                        "postcode": "3000",
+                        "country": "AU"
+                      }
+                    },
+                    "parcel": {
+                      "weight_kg": 1.5,
+                      "length_cm": 20,
+                      "width_cm": 15,
+                      "height_cm": 10,
+                      "value_aud": 50.0,
+                      "content_type": "CLOTHING_APPAREL"
+                    },
+                    "additional": {
+                      "signature_on_delivery": false,
+                      "parcel_protection": false
+                    }
+                  }
+                },
                 "internal-server-error": {
                   "summary": "Internal server error",
                   "value": {
@@ -8615,7 +8665,7 @@
                           {
                             "field": "parcel.weight_kg",
                             "code": "PARCEL_WEIGHT_LIMIT_EXCEEDED",
-                            "message": "Applicable weight exceeds 22 kg. Order cannot be processed."
+                            "message": "The parcel weight or dimensions exceed the maximum size supported by the available carriers."
                           }
                         ]
                       }
@@ -8778,6 +8828,25 @@
                             "field": "additional.parcel_protection",
                             "code": "PARCEL_PROTECTION_NOT_AVAILABLE",
                             "message": "Parcel protection is not available for this carrier, lane or value."
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "carrier-not-available-for-this-lane": {
+                    "summary": "Carrier not available for this lane",
+                    "value": {
+                      "timestamp": "2026-12-09T10:15:30",
+                      "request_id": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
+                      "status_code": 422,
+                      "message": "No service is available for this order on the selected route. Check the origin and destination, or choose a different carrier.",
+                      "data": {
+                        "reference": "HB2-ORD-100045",
+                        "errors": [
+                          {
+                            "field": "",
+                            "code": "CARRIER_NOT_AVAILABLE",
+                            "message": "No service is available for this order on the selected route. Check the origin and destination, or choose a different carrier."
                           }
                         ]
                       }

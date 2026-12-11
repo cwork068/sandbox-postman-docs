@@ -8581,7 +8581,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"timestamp\": \"2026-12-09T10:15:30\",\n  \"request_id\": \"6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60\",\n  \"status_code\": 400,\n  \"message\": \"Order validation failed\",\n  \"data\": {\n    \"reference\": \"HB2-ORD-100045\",\n    \"errors\": [\n      {\n        \"field\": \"parcel.weight_kg\",\n        \"code\": \"PARCEL_WEIGHT_LIMIT_EXCEEDED\",\n        \"message\": \"Applicable weight exceeds 22 kg. Order cannot be processed.\"\n      }\n    ]\n  }\n}"
+              "body": "{\n  \"timestamp\": \"2026-12-09T10:15:30\",\n  \"request_id\": \"6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60\",\n  \"status_code\": 400,\n  \"message\": \"Order validation failed\",\n  \"data\": {\n    \"reference\": \"HB2-ORD-100045\",\n    \"errors\": [\n      {\n        \"field\": \"parcel.weight_kg\",\n        \"code\": \"PARCEL_WEIGHT_LIMIT_EXCEEDED\",\n        \"message\": \"The parcel weight or dimensions exceed the maximum size supported by the available carriers.\"\n      }\n    ]\n  }\n}"
             },
             {
               "name": "400 - Applicable weight above 22 kg (cubic weight)",
@@ -8657,7 +8657,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"timestamp\": \"2026-12-09T10:15:30\",\n  \"request_id\": \"6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60\",\n  \"status_code\": 400,\n  \"message\": \"Order validation failed\",\n  \"data\": {\n    \"reference\": \"HB2-ORD-100045\",\n    \"errors\": [\n      {\n        \"field\": \"parcel.weight_kg\",\n        \"code\": \"PARCEL_WEIGHT_LIMIT_EXCEEDED\",\n        \"message\": \"Applicable weight exceeds 22 kg. Order cannot be processed.\"\n      }\n    ]\n  }\n}"
+              "body": "{\n  \"timestamp\": \"2026-12-09T10:15:30\",\n  \"request_id\": \"6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60\",\n  \"status_code\": 400,\n  \"message\": \"Order validation failed\",\n  \"data\": {\n    \"reference\": \"HB2-ORD-100045\",\n    \"errors\": [\n      {\n        \"field\": \"parcel.weight_kg\",\n        \"code\": \"PARCEL_WEIGHT_LIMIT_EXCEEDED\",\n        \"message\": \"The parcel weight or dimensions exceed the maximum size supported by the available carriers.\"\n      }\n    ]\n  }\n}"
             },
             {
               "name": "400 - multiple validation errors",
@@ -9573,7 +9573,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"timestamp\": \"2026-12-09T10:15:30\",\n  \"request_id\": \"6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60\",\n  \"status_code\": 422,\n  \"message\": \"The selected carrier does not service this origin and destination.\",\n  \"data\": {\n    \"reference\": \"HB2-ORD-100045\",\n    \"errors\": [\n      {\n        \"field\": \"carrier_code\",\n        \"code\": \"CARRIER_NOT_AVAILABLE\",\n        \"message\": \"The selected carrier does not service this origin and destination.\"\n      }\n    ]\n  }\n}"
+              "body": "{\n  \"timestamp\": \"2026-12-09T10:15:30\",\n  \"request_id\": \"6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60\",\n  \"status_code\": 422,\n  \"message\": \"No service is available for this order on the selected route. Check the origin and destination, or choose a different carrier.\",\n  \"data\": {\n    \"reference\": \"HB2-ORD-100045\",\n    \"errors\": [\n      {\n        \"field\": \"\",\n        \"code\": \"CARRIER_NOT_AVAILABLE\",\n        \"message\": \"No service is available for this order on the selected route. Check the origin and destination, or choose a different carrier.\"\n      }\n    ]\n  }\n}"
             },
             {
               "name": "500 - Internal server error",
