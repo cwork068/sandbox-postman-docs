@@ -26,21 +26,23 @@ colors:
   accent-primary:
     light: "#A02F05"
     dark: "#FF7A45"
+  # Neutrals match the PARCELPOINT GO web app: text #0F131A, border #E5E7EB, muted #F3F4F6.
+  # Dark mode uses the same family: page #0F131A, surfaces #111827, borders #1F2937.
   background:
     light: "#FFFFFF"
-    dark: "#000000"
+    dark: "#0F131A"
   border:
-    light: "#D2D2D7"
-    dark: "#2C2C2E"
+    light: "#E5E7EB"
+    dark: "#1F2937"
   sidebar-background:
     light: "#FFFFFF"
-    dark: "#0A0A0A"
+    dark: "#0F131A"
   header-background:
     light: "#FFFFFF"
-    dark: "#000000"
+    dark: "#0F131A"
   card-background:
-    light: "#FBFBFD"
-    dark: "#111113"
+    light: "#FFFFFF"
+    dark: "#111827"
 
 logo:
   light: assets/logo-light.png

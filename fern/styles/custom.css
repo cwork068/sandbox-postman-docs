@@ -9,12 +9,14 @@
   --pp-font-sans: "Inter", "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --pp-font-mono: "JetBrains Mono", "Geist Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
-  --pp-text: #1d1d1f;
-  --pp-text-secondary: #6e6e73;
-  --pp-hairline: #d2d2d7;
-  --pp-surface: #fbfbfd;
-  --pp-surface-hover: #f5f5f7;
-  --pp-code-bg: #f5f5f7;
+  /* Neutrals match the PARCELPOINT GO web app (dev.ship.parcelpoint.com.au) */
+  --pp-text: #0f131a;
+  --pp-text-secondary: #4b5563;
+  --pp-hairline: #e5e7eb;
+  --pp-surface: #ffffff;
+  --pp-surface-hover: #f3f4f6;
+  --pp-code-bg: #f3f4f6;
+  --pp-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
 
   --pp-accent: #f25010;          /* brand orange: fills, glows, accents */
   --pp-accent-strong: #d4400a;   /* AA contrast with white text */
@@ -33,12 +35,13 @@
 }
 
 .dark {
-  --pp-text: #f5f5f7;
-  --pp-text-secondary: #86868b;
-  --pp-hairline: #2c2c2e;
-  --pp-surface: #111113;
-  --pp-surface-hover: #1c1c1e;
-  --pp-code-bg: #111113;
+  --pp-text: #f3f4f6;
+  --pp-text-secondary: #9ca3af;
+  --pp-hairline: #1f2937;
+  --pp-surface: #111827;
+  --pp-surface-hover: #1f2937;
+  --pp-code-bg: #111827;
+  --pp-card-shadow: none;
 
   --pp-accent-strong: #ff7a45;
   --pp-link: #ff8a57;
@@ -163,7 +166,7 @@ pre {
   border-radius: var(--pp-radius-card);
   border: 1px solid var(--pp-hairline);
   background-color: var(--card-background);
-  box-shadow: none;
+  box-shadow: var(--pp-card-shadow);
   transition: transform 200ms var(--pp-ease), box-shadow 200ms var(--pp-ease), border-color 200ms ease;
 }
 
