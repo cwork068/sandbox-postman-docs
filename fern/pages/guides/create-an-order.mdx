@@ -177,9 +177,9 @@ Create Order checks the same rules as [Create a shipment](/create-a-shipment). H
 
 | Field | Required | Rules |
 | --- | --- | --- |
-| `carrier_code` | Yes | A supported carrier code, for example `YTO`. |
+| `carrier_code` | No | A supported carrier code, for example `YTO`. Send it to choose a specific carrier. |
 | `reference` | Recommended | Your own reference. Returned in the response and in every error. |
-| `tracking_number` | Yes | Letters and digits only. Must be unique. |
+| `tracking_number` | No | Letters and digits only. Must be unique. It is returned in `data.tracking_number`. |
 | `origin`, `destination`, `parcel` | Yes | Objects. A missing one is rejected. |
 | `additional` | No | Omitted or null flags mean not enabled. |
 
@@ -217,7 +217,7 @@ Create Order checks the same rules as [Create a shipment](/create-a-shipment). H
 
 ### Weight limit
 
-An order is accepted only when its applicable weight is 25 kg or less. The applicable weight is the greater of the actual weight and the cubic weight.
+An order is accepted only when its applicable weight is 22 kg or less. The applicable weight is the greater of the actual weight and the cubic weight.
 
 ```text
 Cubic weight (kg) = length (m) x width (m) x height (m) x 250

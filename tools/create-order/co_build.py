@@ -305,10 +305,10 @@ def schemas():
         "signature_on_delivery": S("boolean", default=False, description="Ask for a signature on delivery."),
         "parcel_protection": S("boolean", default=False, description="Add parcel protection. Needs `parcel.value_aud`."),
     }}
-    order_request = {"type": "object", "required": ["carrier_code", "tracking_number", "origin", "destination", "parcel"], "properties": {
-        "carrier_code": S("string", description="The carrier that delivers the order.", example="YTO"),
+    order_request = {"type": "object", "required": ["origin", "destination", "parcel"], "properties": {
+        "carrier_code": S("string", description="Optional. The carrier that delivers the order. Send it to choose a specific carrier.", example="YTO"),
         "reference": S("string", description="Your own reference. Returned in the response and in every error.", example="HB2-ORD-100045"),
-        "tracking_number": S("string", pattern="^[A-Za-z0-9]+$", description="Letters and digits only. Must be unique.", example="HB2T000100045"),
+        "tracking_number": S("string", pattern="^[A-Za-z0-9]+$", description="Optional. Letters and digits only. Must be unique. The tracking number is returned in `data.tracking_number`.", example="HB2T000100045"),
         "origin": {"$ref": "#/components/schemas/OrderOrigin"},
         "destination": {"$ref": "#/components/schemas/OrderDestination"},
         "parcel": {"$ref": "#/components/schemas/OrderParcel"},
@@ -413,8 +413,8 @@ def resp_block(by_code):
     return out
 
 
-OA_KEEP_400 = {"carrier_code missing", "origin.first_name missing", "destination.address.postcode invalid",
-               "parcel.weight_kg zero", "Applicable weight above 25 kg (cubic weight)", "multiple validation errors"}
+OA_KEEP_400 = {"carrier_code unknown", "origin.first_name missing", "destination.address.postcode invalid",
+               "parcel.weight_kg zero", "Applicable weight above 22 kg (cubic weight)", "multiple validation errors"}
 OA_KEEP_OTHER = {"Missing or unreadable Bearer token", "Customer client not permitted",
                  "Idempotency-Key reused with a different request", "Signature on delivery not available",
                  "Parcel protection not available", "Internal server error"}

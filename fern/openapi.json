@@ -7572,7 +7572,7 @@
         ],
         "summary": "Create an Order and Label",
         "operationId": "createAnOrderAndLabel",
-        "description": "Create one order for a carrier and get its shipping label in the same response. The order is created for the customer named in the `Customer-Client-Id` header.\n\n## Request\n\n### Headers\n\n| Header | Required | Value | Description |\n| --- | --- | --- | --- |\n| `Authorization` | Yes | `Bearer {access_token}` | Access token from **Authentication > Generate Token**. |\n| `Customer-Client-Id` | Yes | Customer client ID | The customer client the order is created for. |\n| `Idempotency-Key` | No | UUID | Makes the call safe to retry. Send the same key only when you repeat the identical request. |\n| `Content-Type` | Yes | `application/json` | The body is JSON. |\n\n### Query parameters\n\n| Parameter | Required | Description |\n| --- | --- | --- |\n| `format` | No | Send `BASE64` to also receive the label as a Base64 string in `data.label.base64`. Without it, `base64` is `null` and you download the PDF from `data.label.url`. |\n\n## Request body\n\nSend **one JSON object**. An array is rejected.\n\n| Field | Type | Required | Rules |\n| --- | --- | --- | --- |\n| `carrier_code` | string | Yes | The carrier that delivers the order, for example `YTO`. |\n| `reference` | string | Recommended | Your own reference. It is returned in the response and in every error. |\n| `tracking_number` | string | Yes | Letters and digits only. It must be unique. Use it to request a pickup. |\n| `origin` | object | Yes | Sender contact and address. |\n| `destination` | object | Yes | Recipient contact and address. |\n| `parcel` | object | Yes | One parcel per order. |\n| `additional` | object | No | Optional extras. Omitted or null flags mean not enabled. |\n| `origin.business_name` | string | No | Maximum 100 characters. Letters, spaces, period, comma, apostrophe and hyphen only. Empty or null is allowed. Whitespace only is rejected. |\n| `origin.first_name` | string | Yes | 2 to 100 characters. Letters, spaces, apostrophe, hyphen and parentheses only. |\n| `origin.last_name` | string | Yes | 2 to 100 characters. Letters, spaces, apostrophe, hyphen and parentheses only. |\n| `origin.email` | string | No | Valid email, maximum 100 characters. |\n| `origin.phone` | string | No | Optional leading `+`, then 10 to 20 digits, spaces, hyphens or parentheses. |\n| `destination.business_name` | string | No | Same rules as `origin.business_name`. |\n| `destination.first_name` | string | Yes | Same rules as `origin.first_name`. |\n| `destination.last_name` | string | Yes | Same rules as `origin.last_name`. |\n| `destination.email` | string | Yes | Valid email, maximum 100 characters. |\n| `destination.phone` | string | Yes | Same rules as `origin.phone`. |\n| `*.address.line1` | string | Yes | Street address. |\n| `*.address.line2` | string | No | Optional address line. |\n| `*.address.suburb` | string | Yes | Suburb. |\n| `*.address.state` | string | Yes | One of NSW, VIC, QLD, WA, SA, TAS, NT, ACT. |\n| `*.address.postcode` | string | Yes | 4 to 6 digits. For Australian addresses use the real four-digit postcode and keep leading zeroes. |\n| `*.address.country` | string | Yes | Exactly `AU`, in uppercase. |\n| `parcel.weight_kg` | number | Yes | Actual weight in kilograms. Greater than 0. Send a number, not a string. |\n| `parcel.length_cm` | number | Yes | Length in centimetres. Greater than 0. |\n| `parcel.width_cm` | number | Yes | Width in centimetres. Greater than 0. |\n| `parcel.height_cm` | number | Yes | Height in centimetres. Greater than 0. |\n| `parcel.value_aud` | number | Conditional | Declared value in AUD. Required and greater than 0 when `additional.parcel_protection` is `true`. |\n| `parcel.content_type` | string | Yes | One of the content types below, in uppercase. |\n| `additional.signature_on_delivery` | boolean | No | Ask for a signature on delivery. Default `false`. |\n| `additional.parcel_protection` | boolean | No | Add parcel protection. Needs `parcel.value_aud`. Default `false`. |\n\n### Weight limit\n\nThe order is accepted only when its applicable weight is 25 kg or less. The applicable weight is the greater of the actual weight and the cubic weight.\n\n```\nCubic weight (kg) = length (m) x width (m) x height (m) x 250\nApplicable weight (kg) = MAX(actual weight, cubic weight)\n```\n\nEach dimension is converted to metres and rounded to four decimal places before it is multiplied. A 5 kg parcel that is 60 x 50 x 40 cm has a cubic weight of 30 kg, so it is rejected.\n\n### Content types\n\n| Value | Description |\n| --- | --- |\n| `DOCUMENTS` | Documents |\n| `CLOTHING_APPAREL` | Clothing and apparel |\n| `BOOKS_STATIONERY` | Books and stationery |\n| `HEALTH_BEAUTY` | Health and beauty products |\n| `TOYS_GAMES` | Toys and games |\n| `FOOD_PERISHABLES` | Food and perishable items |\n| `HOMEWARES` | Homewares |\n| `JEWELLERY_ACCESSORIES` | Jewellery and accessories |\n| `AUTOMOTIVE_PARTS` | Automotive parts |\n| `ELECTRONICS` | Electronics |\n| `OTHER` | Other contents |\n\n## Response\n\nOn success the API returns HTTP `201` with the booking, the price and the label. Every response has a `request_id`. Quote it when you contact support.\n\n| Field | Meaning |\n| --- | --- |\n| `data.booking_id` | The booking ID. Use it to request a pickup. |\n| `data.reference` | Your reference. |\n| `data.tracking_number` | The tracking number. |\n| `data.carrier` | The carrier code. |\n| `data.parcel.applicable_weight_kg` | The weight used for pricing. |\n| `data.price.base_rate` | Base rate before add-ons and surcharges. |\n| `data.price.addons[]` | Each add-on you asked for, with its `code`, `name` and `amount`. |\n| `data.price.surcharges[]` | Fuel surcharge and GST. GST includes the add-ons. |\n| `data.price.total` | Total price in AUD. |\n| `data.label.format` / `size` | Label format and size, for example `PDF` and `4x6`. |\n| `data.label.url` | Link to download the label. |\n| `data.label.base64` | The label as Base64. `null` unless you send `format=BASE64`. |\n\n### Add-ons\n\nIf you ask for an add-on that is not available for the carrier, lane or value, the order is **not** created without it. The API returns `422` with `SIGNATURE_ON_DELIVERY_NOT_AVAILABLE` or `PARCEL_PROTECTION_NOT_AVAILABLE`.\n\n## Errors\n\nEvery error uses the same envelope. Check the HTTP status first, then read `data.errors[]`. Each error has a `field`, a machine-readable `code` and a `message`. Show the `message` to a person and branch on the `code` in your code. Do not rely on the order of errors.\n\n| HTTP | When |\n| --- | --- |\n| 400 | The request is not valid. All field errors are returned together. Fix them and send the request again. |\n| 401 | The Bearer token is missing, expired or unreadable. |\n| 403 | Your client is not allowed to act for the `Customer-Client-Id`. |\n| 409 | The `Idempotency-Key` was used with a different request, or the tracking number already exists. |\n| 422 | The request is valid, but an add-on or the carrier is not available for this order. |\n| 500 / 503 | A server error. Retry with an increasing delay, and quote the `request_id` if it continues. |\n\nThe examples on the right show the main responses. The Postman collection has an example for every validation rule.",
+        "description": "Create one order for a carrier and get its shipping label in the same response. The order is created for the customer named in the `Customer-Client-Id` header.\n\n## Request\n\n### Headers\n\n| Header | Required | Value | Description |\n| --- | --- | --- | --- |\n| `Authorization` | Yes | `Bearer {access_token}` | Access token from **Authentication > Generate Token**. |\n| `Customer-Client-Id` | Yes | Customer client ID | The customer client the order is created for. |\n| `Idempotency-Key` | No | UUID | Makes the call safe to retry. Send the same key only when you repeat the identical request. |\n| `Content-Type` | Yes | `application/json` | The body is JSON. |\n\n### Query parameters\n\n| Parameter | Required | Description |\n| --- | --- | --- |\n| `format` | No | Send `BASE64` to also receive the label as a Base64 string in `data.label.base64`. Without it, `base64` is `null` and you download the PDF from `data.label.url`. |\n\n## Request body\n\nSend **one JSON object**. An array is rejected.\n\n| Field | Type | Required | Rules |\n| --- | --- | --- | --- |\n| `carrier_code` | string | No | The carrier that delivers the order, for example `YTO`. Send it to choose a specific carrier. |\n| `reference` | string | Recommended | Your own reference. It is returned in the response and in every error. |\n| `tracking_number` | string | No | Letters and digits only. It must be unique. The tracking number is returned in `data.tracking_number`. Use it to request a pickup. |\n| `origin` | object | Yes | Sender contact and address. |\n| `destination` | object | Yes | Recipient contact and address. |\n| `parcel` | object | Yes | One parcel per order. |\n| `additional` | object | No | Optional extras. Omitted or null flags mean not enabled. |\n| `origin.business_name` | string | No | Maximum 100 characters. Letters, spaces, period, comma, apostrophe and hyphen only. Empty or null is allowed. Whitespace only is rejected. |\n| `origin.first_name` | string | Yes | 2 to 100 characters. Letters, spaces, apostrophe, hyphen and parentheses only. |\n| `origin.last_name` | string | Yes | 2 to 100 characters. Letters, spaces, apostrophe, hyphen and parentheses only. |\n| `origin.email` | string | No | Valid email, maximum 100 characters. |\n| `origin.phone` | string | No | Optional leading `+`, then 10 to 20 digits, spaces, hyphens or parentheses. |\n| `destination.business_name` | string | No | Same rules as `origin.business_name`. |\n| `destination.first_name` | string | Yes | Same rules as `origin.first_name`. |\n| `destination.last_name` | string | Yes | Same rules as `origin.last_name`. |\n| `destination.email` | string | Yes | Valid email, maximum 100 characters. |\n| `destination.phone` | string | Yes | Same rules as `origin.phone`. |\n| `*.address.line1` | string | Yes | Street address. |\n| `*.address.line2` | string | No | Optional address line. |\n| `*.address.suburb` | string | Yes | Suburb. |\n| `*.address.state` | string | Yes | One of NSW, VIC, QLD, WA, SA, TAS, NT, ACT. |\n| `*.address.postcode` | string | Yes | 4 to 6 digits. For Australian addresses use the real four-digit postcode and keep leading zeroes. |\n| `*.address.country` | string | Yes | Exactly `AU`, in uppercase. |\n| `parcel.weight_kg` | number | Yes | Actual weight in kilograms. Greater than 0. Send a number, not a string. |\n| `parcel.length_cm` | number | Yes | Length in centimetres. Greater than 0. |\n| `parcel.width_cm` | number | Yes | Width in centimetres. Greater than 0. |\n| `parcel.height_cm` | number | Yes | Height in centimetres. Greater than 0. |\n| `parcel.value_aud` | number | Conditional | Declared value in AUD. Required and greater than 0 when `additional.parcel_protection` is `true`. |\n| `parcel.content_type` | string | Yes | One of the content types below, in uppercase. |\n| `additional.signature_on_delivery` | boolean | No | Ask for a signature on delivery. Default `false`. |\n| `additional.parcel_protection` | boolean | No | Add parcel protection. Needs `parcel.value_aud`. Default `false`. |\n\n### Weight limit\n\nThe order is accepted only when its applicable weight is 22 kg or less. The applicable weight is the greater of the actual weight and the cubic weight.\n\n```\nCubic weight (kg) = length (m) x width (m) x height (m) x 250\nApplicable weight (kg) = MAX(actual weight, cubic weight)\n```\n\nEach dimension is converted to metres and rounded to four decimal places before it is multiplied. A 5 kg parcel that is 60 x 50 x 40 cm has a cubic weight of 30 kg, so it is rejected.\n\n### Content types\n\n| Value | Description |\n| --- | --- |\n| `DOCUMENTS` | Documents |\n| `CLOTHING_APPAREL` | Clothing and apparel |\n| `BOOKS_STATIONERY` | Books and stationery |\n| `HEALTH_BEAUTY` | Health and beauty products |\n| `TOYS_GAMES` | Toys and games |\n| `FOOD_PERISHABLES` | Food and perishable items |\n| `HOMEWARES` | Homewares |\n| `JEWELLERY_ACCESSORIES` | Jewellery and accessories |\n| `AUTOMOTIVE_PARTS` | Automotive parts |\n| `ELECTRONICS` | Electronics |\n| `OTHER` | Other contents |\n\n## Response\n\nOn success the API returns HTTP `201` with the booking, the price and the label. Every response has a `request_id`. Quote it when you contact support.\n\n| Field | Meaning |\n| --- | --- |\n| `data.booking_id` | The booking ID. Use it to request a pickup. |\n| `data.reference` | Your reference. |\n| `data.tracking_number` | The tracking number. |\n| `data.carrier` | The carrier code. |\n| `data.parcel.applicable_weight_kg` | The weight used for pricing. |\n| `data.price.base_rate` | Base rate before add-ons and surcharges. |\n| `data.price.addons[]` | Each add-on you asked for, with its `code`, `name` and `amount`. |\n| `data.price.surcharges[]` | Fuel surcharge and GST. GST includes the add-ons. |\n| `data.price.total` | Total price in AUD. |\n| `data.label.format` / `size` | Label format and size, for example `PDF` and `4x6`. |\n| `data.label.url` | Link to download the label. |\n| `data.label.base64` | The label as Base64. `null` unless you send `format=BASE64`. |\n\n### Add-ons\n\nIf you ask for an add-on that is not available for the carrier, lane or value, the order is **not** created without it. The API returns `422` with `SIGNATURE_ON_DELIVERY_NOT_AVAILABLE` or `PARCEL_PROTECTION_NOT_AVAILABLE`.\n\n## Errors\n\nEvery error uses the same envelope. Check the HTTP status first, then read `data.errors[]`. Each error has a `field`, a machine-readable `code` and a `message`. Show the `message` to a person and branch on the `code` in your code. Do not rely on the order of errors.\n\n| HTTP | When |\n| --- | --- |\n| 400 | The request is not valid. All field errors are returned together. Fix them and send the request again. |\n| 401 | The Bearer token is missing, expired or unreadable. |\n| 403 | Your client is not allowed to act for the `Customer-Client-Id`. |\n| 409 | The `Idempotency-Key` was used with a different request, or the tracking number already exists. |\n| 422 | The request is valid, but an add-on or the carrier is not available for this order. |\n| 500 / 503 | A server error. Retry with an increasing delay, and quote the `request_id` if it continues. |\n\nThe examples on the right show the main responses. The Postman collection has an example for every validation rule.",
         "parameters": [
           {
             "name": "format",
@@ -7766,9 +7766,10 @@
                     }
                   }
                 },
-                "carrier-code-missing": {
-                  "summary": "carrier_code missing",
+                "carrier-code-unknown": {
+                  "summary": "carrier_code unknown",
                   "value": {
+                    "carrier_code": "XXX",
                     "reference": "HB2-ORD-100045",
                     "tracking_number": "HB2T000100045",
                     "origin": {
@@ -7964,8 +7965,8 @@
                     }
                   }
                 },
-                "applicable-weight-above-25-kg-cubic-weight": {
-                  "summary": "Applicable weight above 25 kg (cubic weight)",
+                "applicable-weight-above-22-kg-cubic-weight": {
+                  "summary": "Applicable weight above 22 kg (cubic weight)",
                   "value": {
                     "carrier_code": "YTO",
                     "reference": "HB2-ORD-100045",
@@ -8525,8 +8526,8 @@
                   "$ref": "#/components/schemas/OrderErrorResponse"
                 },
                 "examples": {
-                  "carrier-code-missing": {
-                    "summary": "carrier_code missing",
+                  "carrier-code-unknown": {
+                    "summary": "carrier_code unknown",
                     "value": {
                       "timestamp": "2026-12-09T10:15:30",
                       "request_id": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
@@ -8537,8 +8538,8 @@
                         "errors": [
                           {
                             "field": "carrier_code",
-                            "code": "CARRIER_CODE_REQUIRED",
-                            "message": "carrier_code: This field is required."
+                            "code": "INVALID_CARRIER_CODE",
+                            "message": "carrier_code: Invalid value. Please provide a supported carrier code."
                           }
                         ]
                       }
@@ -8601,8 +8602,8 @@
                       }
                     }
                   },
-                  "applicable-weight-above-25-kg-cubic-weight": {
-                    "summary": "Applicable weight above 25 kg (cubic weight)",
+                  "applicable-weight-above-22-kg-cubic-weight": {
+                    "summary": "Applicable weight above 22 kg (cubic weight)",
                     "value": {
                       "timestamp": "2026-12-09T10:15:30",
                       "request_id": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
@@ -8614,7 +8615,7 @@
                           {
                             "field": "parcel.weight_kg",
                             "code": "PARCEL_WEIGHT_LIMIT_EXCEEDED",
-                            "message": "Applicable weight exceeds 25 kg. Order cannot be processed."
+                            "message": "Applicable weight exceeds 22 kg. Order cannot be processed."
                           }
                         ]
                       }
@@ -9652,8 +9653,6 @@
       "OrderRequest": {
         "type": "object",
         "required": [
-          "carrier_code",
-          "tracking_number",
           "origin",
           "destination",
           "parcel"
@@ -9661,7 +9660,7 @@
         "properties": {
           "carrier_code": {
             "type": "string",
-            "description": "The carrier that delivers the order.",
+            "description": "Optional. The carrier that delivers the order. Send it to choose a specific carrier.",
             "example": "YTO"
           },
           "reference": {
@@ -9672,7 +9671,7 @@
           "tracking_number": {
             "type": "string",
             "pattern": "^[A-Za-z0-9]+$",
-            "description": "Letters and digits only. Must be unique.",
+            "description": "Optional. Letters and digits only. Must be unique. The tracking number is returned in `data.tracking_number`.",
             "example": "HB2T000100045"
           },
           "origin": {

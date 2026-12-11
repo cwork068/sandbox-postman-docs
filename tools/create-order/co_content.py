@@ -107,12 +107,8 @@ def order_cases():
                       "response": order_failure(errors, message, status=code_status or http)})
 
     # --- top-level fields
-    add("Order", "carrier_code missing", lambda b: dropp(b, "carrier_code"),
-        [verr("carrier_code", "CARRIER_CODE_REQUIRED", "This field is required.")])
     add("Order", "carrier_code unknown", lambda b: setp(b, "carrier_code", "XXX"),
         [verr("carrier_code", "INVALID_CARRIER_CODE", "Invalid value. Please provide a supported carrier code.")])
-    add("Order", "tracking_number missing", lambda b: dropp(b, "tracking_number"),
-        [verr("tracking_number", "TRACKING_NUMBER_REQUIRED", "This field is required.")])
     add("Order", "tracking_number invalid characters", lambda b: setp(b, "tracking_number", "HB2-T0001"),
         [verr("tracking_number", "INVALID_TRACKING_NUMBER_FORMAT", "Only letters and digits are allowed.")])
     add("Order", "origin missing", lambda b: dropp(b, "origin"),
@@ -229,16 +225,16 @@ def order_cases():
 
     def heavy(b):
         return setp(b, "parcel.weight_kg", 30)
-    add("Parcel", "Applicable weight above 25 kg (actual weight)", heavy,
+    add("Parcel", "Applicable weight above 22 kg (actual weight)", heavy,
         [verr("parcel.weight_kg", "PARCEL_WEIGHT_LIMIT_EXCEEDED",
-              "", "Applicable weight exceeds 25 kg. Order cannot be processed.")])
+              "", "Applicable weight exceeds 22 kg. Order cannot be processed.")])
 
     def cubic(b):
         b["parcel"].update({"weight_kg": 5, "length_cm": 60, "width_cm": 50, "height_cm": 40})
         return b
-    add("Parcel", "Applicable weight above 25 kg (cubic weight)", cubic,
+    add("Parcel", "Applicable weight above 22 kg (cubic weight)", cubic,
         [verr("parcel.weight_kg", "PARCEL_WEIGHT_LIMIT_EXCEEDED",
-              "", "Applicable weight exceeds 25 kg. Order cannot be processed.")])
+              "", "Applicable weight exceeds 22 kg. Order cannot be processed.")])
 
     # --- multiple errors in one response
     def many(b):
@@ -423,9 +419,9 @@ Send **one JSON object**. An array is rejected.
 
 | Field | Type | Required | Rules |
 | --- | --- | --- | --- |
-| `carrier_code` | string | Yes | The carrier that delivers the order, for example `YTO`. |
+| `carrier_code` | string | No | The carrier that delivers the order, for example `YTO`. Send it to choose a specific carrier. |
 | `reference` | string | Recommended | Your own reference. It is returned in the response and in every error. |
-| `tracking_number` | string | Yes | Letters and digits only. It must be unique. Use it to request a pickup. |
+| `tracking_number` | string | No | Letters and digits only. It must be unique. The tracking number is returned in `data.tracking_number`. Use it to request a pickup. |
 | `origin` | object | Yes | Sender contact and address. |
 | `destination` | object | Yes | Recipient contact and address. |
 | `parcel` | object | Yes | One parcel per order. |
@@ -457,7 +453,7 @@ Send **one JSON object**. An array is rejected.
 
 ### Weight limit
 
-The order is accepted only when its applicable weight is 25 kg or less. The applicable weight is the greater of the actual weight and the cubic weight.
+The order is accepted only when its applicable weight is 22 kg or less. The applicable weight is the greater of the actual weight and the cubic weight.
 
 ```
 Cubic weight (kg) = length (m) x width (m) x height (m) x 250
@@ -596,7 +592,7 @@ Every request has saved example responses: successful results, every validation 
 
 ## Validation
 
-Create an Order and Label checks the same rules as **Create Shipments**: names, email, phone, address, postcode, country, parcel size and weight, content type and declared value. It also enforces the 25 kg applicable-weight limit. A `400` response lists every failed field together.
+Create an Order and Label checks the same rules as **Create Shipments**: names, email, phone, address, postcode, country, parcel size and weight, content type and declared value. It also enforces the 22 kg applicable-weight limit. A `400` response lists every failed field together.
 
 ## Error format
 
