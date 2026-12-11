@@ -18,7 +18,7 @@
 
   --pp-accent: #f25010;          /* brand orange: fills, glows, accents */
   --pp-accent-strong: #d4400a;   /* AA contrast with white text */
-  --pp-link: #b93a07;            /* AA contrast on white for text links */
+  --pp-link: #F25010;            /* AA contrast on white for text links */
   --pp-glow: rgba(242, 80, 16, 0.14);
 
   /* Primary button colors (same in both themes) */
