@@ -13,8 +13,8 @@ default-language: curl
 # ---------------------------------------------------------------- layout
 layout:
   header-height: 72px
-  page-width: 1440px
-  content-width: 720px
+  page-width: full
+  content-width: 840px
   sidebar-width: 280px
   searchbar-placement: header
   tabs-placement: header

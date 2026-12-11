@@ -109,6 +109,12 @@ h1.fern-page-heading {
   font-variant-numeric: tabular-nums;
 }
 
+/* Wide tables scroll sideways instead of being cut off when the column is narrow */
+main :has(> table) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .fern-prose code,
 .fern-prose pre,
 code,
