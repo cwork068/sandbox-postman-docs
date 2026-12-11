@@ -86,7 +86,7 @@ When this happens the body `status_code` is 207. Retry only the failed items.
 | 404 | No | Check the tracking number or booking ID. A label can be missing until it is ready. |
 | 409 | After a fix | Use a new `Idempotency-Key` or tracking number. Resend the same key only to repeat the identical request. |
 | 422 | After a fix | Remove the add-on or change the carrier. |
-| 429 | Yes | Wait, then retry. Use `Retry-After` or the time in the message if there is one. |
+| 429 | Yes | Wait, then retry. Use the time in the message if there is one. |
 | 500 | Yes, a few times | Retry with an increasing delay. |
 | 503 | Yes | Retry with an increasing delay. |
 

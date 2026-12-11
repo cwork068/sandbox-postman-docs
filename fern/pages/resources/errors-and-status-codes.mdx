@@ -16,7 +16,7 @@ slug: errors-and-status-codes
 | 404 | The shipment, label or booking was not found, or the label is not ready. | Labels, bulk labels, tracking, Create Pickup Request. |
 | 409 | The request conflicts with an earlier one. | Create Order, Create Pickup Request. |
 | 422 | The request is valid, but the order cannot be made as asked. | Create Order. |
-| 429 | You sent too many requests. | Tracking, rates, Create Order, Create Pickup Request. |
+| 429 | You sent too many requests. | Tracking and rates. |
 | 500 | An internal error occurred. | All endpoints. |
 | 503 | A service the endpoint depends on is unavailable. | All endpoints. |
 
@@ -69,7 +69,6 @@ A code is built from the field path in uppercase. Dots become underscores, and `
 | 422 | `SIGNATURE_ON_DELIVERY_NOT_AVAILABLE` | Signature on delivery is not available for this order. |
 | 422 | `PARCEL_PROTECTION_NOT_AVAILABLE` | Parcel protection is not available for this order. |
 | 422 | `CARRIER_NOT_AVAILABLE` | The carrier does not service this origin and destination. |
-| 429 | `RATE_LIMIT_EXCEEDED` | You sent too many requests. |
 | 500 | `INTERNAL_ERROR` | An unexpected error. Quote the `request_id`. |
 | 503 | `SERVICE_UNAVAILABLE` | The service is temporarily unavailable. |
 

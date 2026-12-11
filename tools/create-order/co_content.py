@@ -295,8 +295,6 @@ def order_other_errors():
     add(422, "Carrier not available for this lane",
         simple_error(422, "The selected carrier does not service this origin and destination.",
                      "CARRIER_NOT_AVAILABLE", "carrier_code", ref=REF))
-    add(429, "Too many requests",
-        simple_error(429, "Request rate limit exceeded for this client. Retry after 30 seconds.", "RATE_LIMIT_EXCEEDED"))
     add(500, "Internal server error",
         simple_error(500, "An unexpected error occurred. Quote the request_id when you contact support.", "INTERNAL_ERROR"))
     add(503, "Service unavailable",
@@ -386,8 +384,6 @@ def pickup_cases():
     add(409, "Idempotency-Key reused with a different request", None,
         simple_error(409, "This Idempotency-Key was already used with a different request body.", "IDEMPOTENCY_KEY_REUSED",
                      "Idempotency-Key", **t))
-    add(429, "Too many requests", None,
-        simple_error(429, "Request rate limit exceeded for this client. Retry after 30 seconds.", "RATE_LIMIT_EXCEEDED", **t))
     add(500, "Internal server error", None,
         simple_error(500, "An unexpected error occurred. Quote the request_id when you contact support.", "INTERNAL_ERROR", **t))
     add(503, "Service unavailable", None,
@@ -510,7 +506,6 @@ Every error uses the same envelope. Check the HTTP status first, then read `data
 | 403 | Your client is not allowed to act for the `Customer-Client-Id`. |
 | 409 | The `Idempotency-Key` was used with a different request, or the tracking number already exists. |
 | 422 | The request is valid, but an add-on or the carrier is not available for this order. |
-| 429 | You sent too many requests. Wait, then retry. |
 | 500 / 503 | A server error. Retry with an increasing delay, and quote the `request_id` if it continues. |
 
 The examples on the right show the main responses. The Postman collection has an example for every validation rule."""
@@ -561,7 +556,6 @@ Pickup errors use the same envelope and `data.errors[]` format as **Create an Or
 | 403 | Your client is not allowed to act for the `Customer-Client-Id`. |
 | 404 | No order exists for the `booking_id`. |
 | 409 | A pickup was already requested for the booking, or the `Idempotency-Key` was used with a different request. |
-| 429 | You sent too many requests. Wait, then retry. |
 | 500 / 503 | A server error. Retry with an increasing delay, and quote the `request_id` if it continues. |"""
 
 FOLDER_DESC = """Create an order with a carrier, get its label, and ask for a pickup. This is the carrier management module.
@@ -598,7 +592,7 @@ Create an Order and Label saves `order_booking_id` and `order_tracking_number` i
 | Create an Order and Label | `POST /v1/orders` | Create an order and get its label. |
 | Create Pickup Request | `POST /v1/pickups` | Book a pickup for the order. |
 
-Every request has saved example responses: successful results, every validation error, and the 401, 403, 404, 409, 422, 429, 500 and 503 responses.
+Every request has saved example responses: successful results, every validation error, and the 401, 403, 404, 409, 422, 500 and 503 responses.
 
 ## Validation
 
@@ -623,8 +617,4 @@ Create an Order and Label checks the same rules as **Create Shipments**: names, 
     ]
   }
 }
-```
-
-## Rate limits
-
-When you send too many requests the API returns `429`. Wait for the time in the message, then retry, waiting longer each time."""
+```"""

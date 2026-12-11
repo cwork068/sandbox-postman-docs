@@ -4,33 +4,7 @@ description: What happens when you send too many requests, and how to back off.
 slug: rate-limits
 ---
 
-The tracking, rates, create order and pickup endpoints limit how many requests a client can send. When you go over the limit, the API returns HTTP `429`.
-
-## Create Order and Create Pickup Request
-
-These two endpoints use the standard error envelope. The `message` says how long to wait, and the `Retry-After` header gives the same time in seconds.
-
-```json
-{
-  "timestamp": "2026-12-09T10:15:30",
-  "request_id": "6f1c2a8e-4b1d-4f7a-9a51-1c2b3d4e5f60",
-  "status_code": 429,
-  "message": "Request rate limit exceeded for this client. Retry after 30 seconds.",
-  "data": {
-    "errors": [
-      {
-        "field": "",
-        "code": "RATE_LIMIT_EXCEEDED",
-        "message": "Request rate limit exceeded for this client. Retry after 30 seconds."
-      }
-    ]
-  }
-}
-```
-
-## Tracking
-
-The tracking endpoint uses its own format.
+The tracking and rates endpoints limit how many requests a client can send. When you go over the limit, the API returns HTTP `429`.
 
 ```json
 {
@@ -44,10 +18,8 @@ The tracking endpoint uses its own format.
 ## What to do
 
 1. Stop sending requests to that endpoint.
-2. Wait. Use the `Retry-After` value or the delay in the message when there is one.
+2. Wait. Use the delay in the message when there is one.
 3. Retry, and wait longer each time it fails.
-
-When you retry **Create Order** or **Create Pickup Request**, send the same `Idempotency-Key`. A retry then cannot create a second order or pickup.
 
 ## Stay under the limit
 

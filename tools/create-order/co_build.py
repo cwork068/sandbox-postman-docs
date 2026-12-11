@@ -66,8 +66,6 @@ def pm_response(name, http, body, orig_request, extra_headers=None):
     h = [{"key": "Content-Type", "value": "application/json"},
          {"key": "Cache-Control", "value": "no-store"},
          {"key": "X-Content-Type-Options", "value": "nosniff"}]
-    if http == 429:
-        h.append({"key": "Retry-After", "value": "30"})
     return {"name": f"{http} - {name}", "originalRequest": orig_request, "status": C.STATUS_TEXT[http] if hasattr(C, "STATUS_TEXT") else STATUS_TEXT[http],
             "code": http, "_postman_previewlanguage": "json", "header": h, "cookie": [],
             "body": json.dumps(body, indent=2, ensure_ascii=False) if not isinstance(body, str) else body}
@@ -78,7 +76,7 @@ ORDER_TEST = [
     "let data = null;",
     "try { data = pm.response.json(); } catch (error) { }",
     "pm.test('Status is 201 or a documented error', function () {",
-    "  pm.expect([201, 400, 401, 403, 409, 422, 429, 500, 503]).to.include(code);",
+    "  pm.expect([201, 400, 401, 403, 409, 422, 500, 503]).to.include(code);",
     "});",
     "if (code === 201 && data && data.data) {",
     "  pm.test('Order has a booking ID, tracking number and label', function () {",
@@ -89,12 +87,11 @@ ORDER_TEST = [
     "  pm.environment.set('order_booking_id', data.data.booking_id);",
     "  pm.environment.set('order_tracking_number', data.data.tracking_number);",
     "}",
-    "if (code === 429) { console.warn('Rate limited. Wait for the time in the message, then retry.'); }",
 ]
 PICKUP_TEST = [
     "const code = pm.response.code;",
     "pm.test('Status is 201 or a documented error', function () {",
-    "  pm.expect([201, 400, 401, 403, 404, 409, 429, 500, 503]).to.include(code);",
+    "  pm.expect([201, 400, 401, 403, 404, 409, 500, 503]).to.include(code);",
     "});",
     "if (code === 201) {",
     "  const data = pm.response.json().data;",
@@ -412,8 +409,6 @@ def resp_block(by_code):
     for code in sorted(by_code):
         entry = {"description": REASON[code], "content": {"application/json": {
             "schema": ref("OrderErrorResponse"), "examples": examples_for(by_code[code])}}}
-        if code == 429:
-            entry["headers"] = {"Retry-After": {"description": "Seconds to wait before you retry.", "schema": {"type": "integer"}, "example": 30}}
         out[str(code)] = entry
     return out
 
@@ -422,7 +417,7 @@ OA_KEEP_400 = {"carrier_code missing", "origin.first_name missing", "destination
                "parcel.weight_kg zero", "Applicable weight above 25 kg (cubic weight)", "multiple validation errors"}
 OA_KEEP_OTHER = {"Missing or unreadable Bearer token", "Customer client not permitted",
                  "Idempotency-Key reused with a different request", "Signature on delivery not available",
-                 "Parcel protection not available", "Too many requests", "Internal server error"}
+                 "Parcel protection not available", "Internal server error"}
 
 
 def build_openapi():

@@ -306,7 +306,6 @@ Do not depend on the order of errors.
 | 404 | Pickup only. No order exists for the `booking_id`. | Check the booking ID. |
 | 409 | The `Idempotency-Key` was used with a different request, a pickup already exists, or the tracking number is a duplicate. | Use a new key or a new tracking number. |
 | 422 | The request is valid, but an add-on or the carrier is not available for it. | Remove the add-on or change the carrier. |
-| 429 | You sent too many requests. | Wait, then retry. See [Rate limits](/rate-limits). |
 | 500, 503 | A server error. | Retry with an increasing delay. |
 
 The full list of codes is in [Errors and status codes](/errors-and-status-codes).
