@@ -344,11 +344,10 @@ def order_ok(price, base64=None):
                   "url": "https://<label-cdn>/labels/HB2T000100045/2f9c0d1e.pdf", "base64": base64}})
 
 
-def pickup_ok(location=None):
+def pickup_ok():
     return envelope(201, "Pickup requested", {
         "pickup_id": "PU000000871", "booking_id": BOOKING, "tracking_number": TRACK,
-        "pickup_date": "2026-12-15T00:00:00+11:00", "estimated_delivery_days": 4,
-        "pickup_location": location if location is not None else origin_contact()},
+        "pickup_date": "2026-12-15T00:00:00+11:00", "estimated_delivery_days": 4},
         ts=TS_PICKUP, rid="9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80")
 
 
@@ -362,12 +361,10 @@ def pickup_success_cases():
         b["pickup_location"] = {"address": pickup_loc()["address"]}
         return b
 
-    addr_loc = origin_contact()
-    addr_loc["address"] = pickup_loc()["address"]
     return [
         ("Pickup requested", None, pickup_ok()),
-        ("Pickup requested with pickup_location", with_loc, pickup_ok(pickup_loc())),
-        ("Pickup requested with pickup_location address only", with_addr_only, pickup_ok(addr_loc)),
+        ("Pickup requested with pickup_location", with_loc, pickup_ok()),
+        ("Pickup requested with pickup_location address only", with_addr_only, pickup_ok()),
     ]
 
 
@@ -718,7 +715,6 @@ On success the API returns HTTP `201`.
 | `data.tracking_number` | The tracking number. |
 | `data.pickup_date` | The confirmed pickup date. |
 | `data.estimated_delivery_days` | The estimated number of days to deliver. |
-| `data.pickup_location` | Where the carrier collects the parcel: the `pickup_location` you sent, with missing contact fields taken from the order origin, or the order origin when you sent none. |
 
 ## Errors
 

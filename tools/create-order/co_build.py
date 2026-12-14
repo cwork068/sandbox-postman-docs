@@ -361,13 +361,7 @@ def schemas():
         "data": {"type": "object", "properties": {
             "pickup_id": S("string", example="PU000000871"), "booking_id": S("string", example=C.BOOKING),
             "tracking_number": S("string", example=C.TRACK), "pickup_date": S("string", example="2026-12-15T00:00:00+11:00"),
-            "estimated_delivery_days": S("integer", example=4),
-            "pickup_location": {"type": "object", "description": "Where the carrier collects the parcel. Your `pickup_location` with missing contact fields taken from the order origin, or the order origin when you sent none.",
-                                "properties": {
-                "business_name": S("string", nullable=True, example="Acme Pty Ltd"), "first_name": S("string", example="Jane"),
-                "last_name": S("string", example="Doe"), "email": S("string", nullable=True, example="jane@acme.com.au"),
-                "phone": S("string", nullable=True, example="0412345678"),
-                "address": {"$ref": "#/components/schemas/OrderAddress"}}}}}}}
+            "estimated_delivery_days": S("integer", example=4)}}}}
     error_item = {"type": "object", "properties": {
         "field": S("string", description="The field path. Empty when the error is not about one field.", example="destination.address.postcode"),
         "code": S("string", description="A stable code to branch on in your code.", example="INVALID_DESTINATION_POSTCODE_FORMAT"),
