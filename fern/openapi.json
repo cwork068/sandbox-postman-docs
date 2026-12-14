@@ -7572,7 +7572,7 @@
         ],
         "summary": "Create Pickup Request",
         "operationId": "createPickupRequest",
-        "description": "Request a pickup for an order you already created with **Create an Order and Label**. The carrier collects the parcel on the date you choose, from the order's origin address or from the `pickup_location` you send.\n\n## Request\n\n### Headers\n\n| Header | Required | Value | Description |\n| --- | --- | --- | --- |\n| `Authorization` | Yes | `Bearer {access_token}` | Access token from **Authentication > Generate Token**. |\n| `Customer-Client-Id` | Yes | Customer client ID | The customer client that owns the order. |\n| `Idempotency-Key` | No | UUID | Makes the call safe to retry. Send the same key only when you repeat the identical request. |\n| `Content-Type` | Yes | `application/json` | The body is JSON. |\n\n## Request body\n\n| Field | Type | Required | Rules |\n| --- | --- | --- | --- |\n| `booking_id` | string | Yes | The `data.booking_id` returned by **Create an Order and Label**. |\n| `tracking_number` | string | Yes | The order's tracking number. Letters and digits only. It must belong to the booking. |\n| `pickup_date` | string | Yes | A real date and time in ISO 8601 with an offset, for example `2026-12-15T00:00:00+11:00`. It cannot be in the past, on a weekend or on a holiday. |\n| `pickup_location` | object | No | Where the carrier collects the parcel. Leave it out (or send `null`) to collect from the order origin. See **Collect from a different location**. |\n| `pickup_location.address` | object | Yes, when `pickup_location` is sent | The collection address. |\n| `pickup_location.address.line1` | string | Yes | Street address. |\n| `pickup_location.address.line2` | string | No | Optional address line. |\n| `pickup_location.address.suburb` | string | Yes | Suburb. |\n| `pickup_location.address.state` | string | Yes | One of NSW, VIC, QLD, WA, SA, TAS, NT, ACT. It must be the same state as the order origin. |\n| `pickup_location.address.postcode` | string | Yes | 4 to 6 digits. For Australian addresses use the real four-digit postcode and keep leading zeroes. |\n| `pickup_location.address.country` | string | Yes | Exactly `AU`, in uppercase. |\n| `pickup_location.first_name` | string | No | 2 to 100 characters. Letters, spaces, apostrophe, hyphen and parentheses only. Send it together with `last_name`. |\n| `pickup_location.last_name` | string | No | 2 to 100 characters. Letters, spaces, apostrophe, hyphen and parentheses only. Send it together with `first_name`. |\n| `pickup_location.business_name` | string | No | Maximum 100 characters. Letters, spaces, period, comma, apostrophe and hyphen only. Whitespace only is rejected. |\n| `pickup_location.email` | string | No | Valid email, maximum 100 characters. |\n| `pickup_location.phone` | string | No | Optional leading `+`, then 10 to 20 digits, spaces, hyphens or parentheses. |\n\n### Collect from a different location\n\nSend `pickup_location` when the parcel is not at the order's origin address, for example at a warehouse.\n\n- Only `pickup_location.address` is required. Contact fields you leave out (or send as `null`) are taken from the order origin. Send `first_name` and `last_name` together.\n- The pickup location must be in the same state as the order origin.\n- We check that the order's carrier can collect from the pickup location and deliver to the order's destination. If it cannot, the API returns `422 PICKUP_LOCATION_NOT_SERVICEABLE`.\n- The pickup date rules (past, weekend, holiday) use the pickup location's state.\n- The order itself does not change: its origin, label and price stay the same, and no new quote is returned.\n\n## Response\n\nOn success the API returns HTTP `201`.\n\n| Field | Meaning |\n| --- | --- |\n| `data.pickup_id` | The pickup ID. |\n| `data.booking_id` | The booking ID. |\n| `data.tracking_number` | The tracking number. |\n| `data.pickup_date` | The confirmed pickup date. |\n| `data.estimated_delivery_days` | The estimated number of days to deliver. |\n\n## Errors\n\nPickup errors use the same envelope and `data.errors[]` format as **Create an Order and Label**.\n\n| HTTP | When |\n| --- | --- |\n| 400 | A field is missing or wrong, the tracking number does not belong to the booking, or the pickup location is in a different state from the order origin. |\n| 401 | The Bearer token is missing, expired or unreadable. |\n| 403 | Your client is not allowed to act for the `Customer-Client-Id`. |\n| 404 | No order exists for the `booking_id`. |\n| 409 | A pickup was already requested for the booking, or the `Idempotency-Key` was used with a different request. |\n| 422 | The order's carrier cannot collect from the `pickup_location` (`PICKUP_LOCATION_NOT_SERVICEABLE`). |\n| 500 / 503 | A server error. Retry with an increasing delay, and quote the `request_id` if it continues. |",
+        "description": "Request a pickup for an order you already created with **Create an Order and Label**. The carrier collects the parcel on the date you choose, from the order's origin address or from the `pickup_address` you send.\n\n## Request\n\n### Headers\n\n| Header | Required | Value | Description |\n| --- | --- | --- | --- |\n| `Authorization` | Yes | `Bearer {access_token}` | Access token from **Authentication > Generate Token**. |\n| `Customer-Client-Id` | Yes | Customer client ID | The customer client that owns the order. |\n| `Idempotency-Key` | No | UUID | Makes the call safe to retry. Send the same key only when you repeat the identical request. |\n| `Content-Type` | Yes | `application/json` | The body is JSON. |\n\n## Request body\n\n| Field | Type | Required | Rules |\n| --- | --- | --- | --- |\n| `booking_id` | string | Yes | The `data.booking_id` returned by **Create an Order and Label**. |\n| `tracking_number` | string | Yes | The order's tracking number. Letters and digits only. It must belong to the booking. |\n| `pickup_date` | string | Yes | A real date and time in ISO 8601 with an offset, for example `2026-12-15T00:00:00+11:00`. It cannot be in the past, on a weekend or on a holiday. |\n| `pickup_address` | object | No | Where the carrier collects the parcel. Leave it out (or send `null`) to collect from the order origin. See **Collect from a different address**. |\n| `pickup_address.line1` | string | Yes, when `pickup_address` is sent | Street address. |\n| `pickup_address.line2` | string | No | Optional address line. |\n| `pickup_address.suburb` | string | Yes, when `pickup_address` is sent | Suburb. |\n| `pickup_address.state` | string | Yes, when `pickup_address` is sent | One of NSW, VIC, QLD, WA, SA, TAS, NT, ACT. It must be the same state as the order origin. |\n| `pickup_address.postcode` | string | Yes, when `pickup_address` is sent | 4 to 6 digits. For Australian addresses use the real four-digit postcode and keep leading zeroes. |\n| `pickup_address.country` | string | Yes, when `pickup_address` is sent | Exactly `AU`, in uppercase. |\n\n### Collect from a different address\n\nSend `pickup_address` when the parcel is not at the order's origin address, for example at a warehouse.\n\n- The contact details (name, email and phone) always come from the order origin.\n- The pickup address must be in the same state as the order origin.\n- We check that the order's carrier can collect from the pickup address and deliver to the order's destination. If it cannot, the API returns `422 PICKUP_ADDRESS_NOT_SERVICEABLE`.\n- The pickup date rules (past, weekend, holiday) use the pickup address's state.\n- The order itself does not change: its origin, label and price stay the same, and no new quote is returned.\n\n## Response\n\nOn success the API returns HTTP `201`.\n\n| Field | Meaning |\n| --- | --- |\n| `data.pickup_id` | The pickup ID. |\n| `data.booking_id` | The booking ID. |\n| `data.tracking_number` | The tracking number. |\n| `data.pickup_date` | The confirmed pickup date. |\n| `data.estimated_delivery_days` | The estimated number of days to deliver. |\n\n## Errors\n\nPickup errors use the same envelope and `data.errors[]` format as **Create an Order and Label**.\n\n| HTTP | When |\n| --- | --- |\n| 400 | A field is missing or wrong, the tracking number does not belong to the booking, or the pickup address is in a different state from the order origin. |\n| 401 | The Bearer token is missing, expired or unreadable. |\n| 403 | Your client is not allowed to act for the `Customer-Client-Id`. |\n| 404 | No order exists for the `booking_id`. |\n| 409 | A pickup was already requested for the booking, or the `Idempotency-Key` was used with a different request. |\n| 422 | The order's carrier cannot collect from the `pickup_address` (`PICKUP_ADDRESS_NOT_SERVICEABLE`). |\n| 500 / 503 | A server error. Retry with an increasing delay, and quote the `request_id` if it continues. |",
         "parameters": [
           {
             "name": "Customer-Client-Id",
@@ -7612,44 +7612,19 @@
                     "pickup_date": "2026-12-15T00:00:00+11:00"
                   }
                 },
-                "pickup-requested-with-pickup-location": {
-                  "summary": "Pickup requested with pickup_location",
+                "pickup-requested-with-pickup-address": {
+                  "summary": "Pickup requested with pickup_address",
                   "value": {
                     "booking_id": "PG000104512",
                     "tracking_number": "HB2T000100045",
                     "pickup_date": "2026-12-15T00:00:00+11:00",
-                    "pickup_location": {
-                      "business_name": "Acme Warehouse",
-                      "first_name": "Sam",
-                      "last_name": "Perera",
-                      "email": "warehouse@acme.com.au",
-                      "phone": "0412000111",
-                      "address": {
-                        "line1": "20 Industrial Rd",
-                        "line2": null,
-                        "suburb": "ALEXANDRIA",
-                        "state": "NSW",
-                        "postcode": "2015",
-                        "country": "AU"
-                      }
-                    }
-                  }
-                },
-                "pickup-requested-with-pickup-location-address-only": {
-                  "summary": "Pickup requested with pickup_location address only",
-                  "value": {
-                    "booking_id": "PG000104512",
-                    "tracking_number": "HB2T000100045",
-                    "pickup_date": "2026-12-15T00:00:00+11:00",
-                    "pickup_location": {
-                      "address": {
-                        "line1": "20 Industrial Rd",
-                        "line2": null,
-                        "suburb": "ALEXANDRIA",
-                        "state": "NSW",
-                        "postcode": "2015",
-                        "country": "AU"
-                      }
+                    "pickup_address": {
+                      "line1": "20 Industrial Rd",
+                      "line2": null,
+                      "suburb": "ALEXANDRIA",
+                      "state": "NSW",
+                      "postcode": "2015",
+                      "country": "AU"
                     }
                   }
                 },
@@ -7730,63 +7705,49 @@
                     "pickup_date": "2026-12-25T00:00:00+11:00"
                   }
                 },
-                "pickup-location-address-missing": {
-                  "summary": "pickup_location.address missing",
+                "pickup-address-line1-missing": {
+                  "summary": "pickup_address.line1 missing",
                   "value": {
                     "booking_id": "PG000104512",
                     "tracking_number": "HB2T000100045",
                     "pickup_date": "2026-12-15T00:00:00+11:00",
-                    "pickup_location": {
-                      "business_name": "Acme Warehouse",
-                      "first_name": "Sam",
-                      "last_name": "Perera",
-                      "email": "warehouse@acme.com.au",
-                      "phone": "0412000111"
+                    "pickup_address": {
+                      "line2": null,
+                      "suburb": "ALEXANDRIA",
+                      "state": "NSW",
+                      "postcode": "2015",
+                      "country": "AU"
                     }
                   }
                 },
-                "multiple-validation-errors-with-pickup-location": {
-                  "summary": "multiple validation errors with pickup_location",
+                "multiple-validation-errors-with-pickup-address": {
+                  "summary": "multiple validation errors with pickup_address",
                   "value": {
                     "booking_id": "PG000104512",
                     "tracking_number": "HB2T000100045",
                     "pickup_date": "2026-12-15",
-                    "pickup_location": {
-                      "business_name": "Acme Warehouse",
-                      "first_name": "S",
-                      "last_name": "Perera",
-                      "email": "warehouse@acme.com.au",
-                      "phone": "0412000111",
-                      "address": {
-                        "line1": "20 Industrial Rd",
-                        "line2": null,
-                        "suburb": "ALEXANDRIA",
-                        "state": "NSW",
-                        "country": "AU"
-                      }
+                    "pickup_address": {
+                      "line1": "20 Industrial Rd",
+                      "line2": null,
+                      "suburb": "ALEXANDRIA",
+                      "state": "NSW",
+                      "country": "AU"
                     }
                   }
                 },
-                "pickup-location-in-a-different-state-from-the-order-origin": {
-                  "summary": "pickup_location in a different state from the order origin",
+                "pickup-address-in-a-different-state-from-the-order-origin": {
+                  "summary": "pickup_address in a different state from the order origin",
                   "value": {
                     "booking_id": "PG000104512",
                     "tracking_number": "HB2T000100045",
                     "pickup_date": "2026-12-15T00:00:00+11:00",
-                    "pickup_location": {
-                      "business_name": "Acme Warehouse",
-                      "first_name": "Sam",
-                      "last_name": "Perera",
-                      "email": "warehouse@acme.com.au",
-                      "phone": "0412000111",
-                      "address": {
-                        "line1": "5 Queen St",
-                        "line2": null,
-                        "suburb": "MELBOURNE",
-                        "state": "VIC",
-                        "postcode": "3000",
-                        "country": "AU"
-                      }
+                    "pickup_address": {
+                      "line1": "5 Queen St",
+                      "line2": null,
+                      "suburb": "MELBOURNE",
+                      "state": "VIC",
+                      "postcode": "3000",
+                      "country": "AU"
                     }
                   }
                 },
@@ -7838,26 +7799,19 @@
                     "pickup_date": "2026-12-15T00:00:00+11:00"
                   }
                 },
-                "pickup-location-not-serviceable": {
-                  "summary": "pickup_location not serviceable",
+                "pickup-address-not-serviceable": {
+                  "summary": "pickup_address not serviceable",
                   "value": {
                     "booking_id": "PG000104512",
                     "tracking_number": "HB2T000100045",
                     "pickup_date": "2026-12-15T00:00:00+11:00",
-                    "pickup_location": {
-                      "business_name": "Acme Warehouse",
-                      "first_name": "Sam",
-                      "last_name": "Perera",
-                      "email": "warehouse@acme.com.au",
-                      "phone": "0412000111",
-                      "address": {
-                        "line1": "1 Station St",
-                        "line2": null,
-                        "suburb": "BOURKE",
-                        "state": "NSW",
-                        "postcode": "2840",
-                        "country": "AU"
-                      }
+                    "pickup_address": {
+                      "line1": "1 Station St",
+                      "line2": null,
+                      "suburb": "BOURKE",
+                      "state": "NSW",
+                      "postcode": "2840",
+                      "country": "AU"
                     }
                   }
                 },
@@ -7906,24 +7860,8 @@
                       }
                     }
                   },
-                  "pickup-requested-with-pickup-location": {
-                    "summary": "Pickup requested with pickup_location",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 201,
-                      "message": "Pickup requested",
-                      "data": {
-                        "pickup_id": "PU000000871",
-                        "booking_id": "PG000104512",
-                        "tracking_number": "HB2T000100045",
-                        "pickup_date": "2026-12-15T00:00:00+11:00",
-                        "estimated_delivery_days": 4
-                      }
-                    }
-                  },
-                  "pickup-requested-with-pickup-location-address-only": {
-                    "summary": "Pickup requested with pickup_location address only",
+                  "pickup-requested-with-pickup-address": {
+                    "summary": "Pickup requested with pickup_address",
                     "value": {
                       "timestamp": "2026-12-09T10:20:05",
                       "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
@@ -8149,8 +8087,8 @@
                       "data": null
                     }
                   },
-                  "pickup-location-address-missing": {
-                    "summary": "pickup_location.address missing",
+                  "pickup-address-line1-missing": {
+                    "summary": "pickup_address.line1 missing",
                     "value": {
                       "timestamp": "2026-12-09T10:20:05",
                       "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
@@ -8160,16 +8098,16 @@
                         "booking_id": "PG000104512",
                         "errors": [
                           {
-                            "field": "pickup_location.address",
-                            "code": "PICKUP_LOCATION_ADDRESS_REQUIRED",
-                            "message": "pickup_location.address: This field is required."
+                            "field": "pickup_address.line1",
+                            "code": "PICKUP_ADDRESS_LINE1_REQUIRED",
+                            "message": "pickup_address.line1: This field is required."
                           }
                         ]
                       }
                     }
                   },
-                  "multiple-validation-errors-with-pickup-location": {
-                    "summary": "multiple validation errors with pickup_location",
+                  "multiple-validation-errors-with-pickup-address": {
+                    "summary": "multiple validation errors with pickup_address",
                     "value": {
                       "timestamp": "2026-12-09T10:20:05",
                       "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
@@ -8184,21 +8122,16 @@
                             "message": "pickup_date: Invalid date format. Expected format is YYYY-MM-DDThh:mm:ss+hh:mm."
                           },
                           {
-                            "field": "pickup_location.first_name",
-                            "code": "PICKUP_LOCATION_FIRST_NAME_TOO_SHORT",
-                            "message": "pickup_location.first_name: Must be at least 2 characters."
-                          },
-                          {
-                            "field": "pickup_location.address.postcode",
-                            "code": "PICKUP_LOCATION_POSTCODE_REQUIRED",
-                            "message": "pickup_location.address.postcode: This field is required."
+                            "field": "pickup_address.postcode",
+                            "code": "PICKUP_ADDRESS_POSTCODE_REQUIRED",
+                            "message": "pickup_address.postcode: This field is required."
                           }
                         ]
                       }
                     }
                   },
-                  "pickup-location-in-a-different-state-from-the-order-origin": {
-                    "summary": "pickup_location in a different state from the order origin",
+                  "pickup-address-in-a-different-state-from-the-order-origin": {
+                    "summary": "pickup_address in a different state from the order origin",
                     "value": {
                       "timestamp": "2026-12-09T10:20:05",
                       "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
@@ -8208,9 +8141,9 @@
                         "booking_id": "PG000104512",
                         "errors": [
                           {
-                            "field": "pickup_location.address.state",
-                            "code": "PICKUP_LOCATION_STATE_MISMATCH",
-                            "message": "pickup_location.address.state: The pickup location must be in the same state as the order origin."
+                            "field": "pickup_address.state",
+                            "code": "PICKUP_ADDRESS_STATE_MISMATCH",
+                            "message": "pickup_address.state: The pickup address must be in the same state as the order origin."
                           }
                         ]
                       }
@@ -8376,20 +8309,20 @@
                   "$ref": "#/components/schemas/OrderErrorResponse"
                 },
                 "examples": {
-                  "pickup-location-not-serviceable": {
-                    "summary": "pickup_location not serviceable",
+                  "pickup-address-not-serviceable": {
+                    "summary": "pickup_address not serviceable",
                     "value": {
                       "timestamp": "2026-12-09T10:20:05",
                       "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
                       "status_code": 422,
-                      "message": "No service is available to collect from this pickup location for the order's carrier and destination. Check the pickup address, or leave pickup_location out to collect from the order origin.",
+                      "message": "No service is available to collect from this pickup address for the order's carrier and destination. Check the pickup address, or leave pickup_address out to collect from the order origin.",
                       "data": {
                         "booking_id": "PG000104512",
                         "errors": [
                           {
-                            "field": "pickup_location.address",
-                            "code": "PICKUP_LOCATION_NOT_SERVICEABLE",
-                            "message": "No service is available to collect from this pickup location for the order's carrier and destination. Check the pickup address, or leave pickup_location out to collect from the order origin."
+                            "field": "pickup_address",
+                            "code": "PICKUP_ADDRESS_NOT_SERVICEABLE",
+                            "message": "No service is available to collect from this pickup address for the order's carrier and destination. Check the pickup address, or leave pickup_address out to collect from the order origin."
                           }
                         ]
                       }
@@ -10181,41 +10114,46 @@
             "description": "ISO 8601 date and time with an offset. Not in the past, on a weekend or on a holiday.",
             "example": "2026-12-15T00:00:00+11:00"
           },
-          "pickup_location": {
+          "pickup_address": {
             "type": "object",
             "nullable": true,
-            "description": "Where the carrier collects the parcel. Leave it out to collect from the order origin. Must be in the same state as the order origin. Only `address` is required; contact fields you leave out are taken from the order origin.",
+            "description": "Where the carrier collects the parcel. Leave it out to collect from the order origin. Must be in the same state as the order origin. Contact details come from the order origin.",
             "required": [
-              "address"
+              "line1",
+              "suburb",
+              "state",
+              "postcode",
+              "country"
             ],
             "properties": {
-              "address": {
-                "$ref": "#/components/schemas/OrderAddress"
-              },
-              "first_name": {
+              "line1": {
                 "type": "string",
-                "description": "2 to 100 characters. Send together with `last_name`.",
-                "example": "Sam"
+                "description": "Street address.",
+                "example": "20 Industrial Rd"
               },
-              "last_name": {
+              "line2": {
                 "type": "string",
-                "description": "2 to 100 characters. Send together with `first_name`.",
-                "example": "Perera"
+                "nullable": true,
+                "description": "Optional address line."
               },
-              "business_name": {
+              "suburb": {
                 "type": "string",
-                "description": "Maximum 100 characters.",
-                "example": "Acme Warehouse"
+                "example": "ALEXANDRIA"
               },
-              "email": {
+              "state": {
                 "type": "string",
-                "description": "Valid email, maximum 100 characters.",
-                "example": "warehouse@acme.com.au"
+                "description": "One of NSW, VIC, QLD, WA, SA, TAS, NT, ACT.",
+                "example": "NSW"
               },
-              "phone": {
+              "postcode": {
                 "type": "string",
-                "description": "Optional leading +, then 10 to 20 digits, spaces, hyphens or parentheses.",
-                "example": "0412000111"
+                "description": "4 to 6 digits.",
+                "example": "2015"
+              },
+              "country": {
+                "type": "string",
+                "description": "Exactly `AU`.",
+                "example": "AU"
               }
             }
           }

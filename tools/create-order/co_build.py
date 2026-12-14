@@ -341,20 +341,20 @@ def schemas():
                 "format": S("string", example="PDF"), "size": S("string", example="4x6"),
                 "url": S("string", description="Link to download the label."),
                 "base64": S("string", nullable=True, description="The label as Base64. `null` unless you send `format=BASE64`.")}}}}}}
-    pickup_loc_schema = {"type": "object", "nullable": True, "description": "Where the carrier collects the parcel. Leave it out to collect from the order origin. Must be in the same state as the order origin. Only `address` is required; contact fields you leave out are taken from the order origin.",
-                         "required": ["address"], "properties": {
-        "address": {"$ref": "#/components/schemas/OrderAddress"},
-        "first_name": S("string", description="2 to 100 characters. Send together with `last_name`.", example="Sam"),
-        "last_name": S("string", description="2 to 100 characters. Send together with `first_name`.", example="Perera"),
-        "business_name": S("string", description="Maximum 100 characters.", example="Acme Warehouse"),
-        "email": S("string", description="Valid email, maximum 100 characters.", example="warehouse@acme.com.au"),
-        "phone": S("string", description="Optional leading +, then 10 to 20 digits, spaces, hyphens or parentheses.", example="0412000111")}}
+    pickup_addr_schema = {"type": "object", "nullable": True, "description": "Where the carrier collects the parcel. Leave it out to collect from the order origin. Must be in the same state as the order origin. Contact details come from the order origin.",
+                          "required": ["line1", "suburb", "state", "postcode", "country"], "properties": {
+        "line1": S("string", description="Street address.", example="20 Industrial Rd"),
+        "line2": S("string", nullable=True, description="Optional address line."),
+        "suburb": S("string", example="ALEXANDRIA"),
+        "state": S("string", description="One of NSW, VIC, QLD, WA, SA, TAS, NT, ACT.", example="NSW"),
+        "postcode": S("string", description="4 to 6 digits.", example="2015"),
+        "country": S("string", description="Exactly `AU`.", example="AU")}}
     pickup_request = {"type": "object", "required": ["booking_id", "tracking_number", "pickup_date"], "properties": {
         "booking_id": S("string", description="The `data.booking_id` returned by Create Order.", example=C.BOOKING),
         "tracking_number": S("string", pattern="^[A-Za-z0-9]+$", description="The order's tracking number. Must belong to the booking.", example=C.TRACK),
         "pickup_date": S("string", format="date-time", description="ISO 8601 date and time with an offset. Not in the past, on a weekend or on a holiday.",
                          example="2026-12-15T00:00:00+11:00"),
-        "pickup_location": pickup_loc_schema}}
+        "pickup_address": pickup_addr_schema}}
     pickup_response = {"type": "object", "properties": {
         "timestamp": S("string", example=C.TS_PICKUP), "request_id": S("string"), "status_code": S("integer", example=201),
         "message": S("string", example="Pickup requested"),
