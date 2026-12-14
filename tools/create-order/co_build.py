@@ -91,7 +91,7 @@ ORDER_TEST = [
 PICKUP_TEST = [
     "const code = pm.response.code;",
     "pm.test('Status is 201 or a documented error', function () {",
-    "  pm.expect([201, 400, 401, 403, 404, 409, 500, 503]).to.include(code);",
+    "  pm.expect([201, 400, 401, 403, 404, 409, 422, 500, 503]).to.include(code);",
     "});",
     "if (code === 201) {",
     "  const data = pm.response.json().data;",
@@ -181,13 +181,16 @@ def build_pickup_item():
                "url": pm_url("/v1/pickups", []),
                "description": "# Create Pickup Request\n\n" + C.PICKUP_DESC}
 
-    def orig(body_obj, raw=None):
-        return {"auth": AUTH, "method": "POST", "header": example_headers(pm_headers()),
+    def orig(body_obj, raw=None, drop_header=None, desc=""):
+        return {"auth": AUTH, "method": "POST", "header": example_headers(pm_headers(drop=drop_header)),
                 "body": {"mode": "raw", "raw": raw if raw is not None else C.body_json(body_obj),
                          "options": {"raw": {"language": "json"}}},
-                "url": pm_url("/v1/pickups", [])}
+                "url": pm_url("/v1/pickups", []), **({"description": desc} if desc else {})}
 
-    responses = [pm_response("Pickup requested", 201, C.pickup_ok(), orig(C.base_pickup()))]
+    responses = []
+    for name, mutate, resp in C.pickup_success_cases():
+        bb = mutate(C.base_pickup()) if mutate else C.base_pickup()
+        responses.append(pm_response(name, 201, resp, orig(bb)))
     for c in C.pickup_cases():
         raw = None
         bb = C.base_pickup()
@@ -195,7 +198,8 @@ def build_pickup_item():
             raw = '{\n  "booking_id": "PG000104512",\n'
         elif c["mutate"]:
             bb = c["mutate"](bb)
-        responses.append(pm_response(c["name"], c["http"], c["response"], orig(bb, raw=raw)))
+        responses.append(pm_response(c["name"], c["http"], c["response"],
+                                     orig(bb, raw=raw, drop_header=c["drop_header"], desc=c["note"])))
     return {"name": "Create Pickup Request",
             "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": PICKUP_TEST}}],
             "request": request, "response": responses}
@@ -337,18 +341,33 @@ def schemas():
                 "format": S("string", example="PDF"), "size": S("string", example="4x6"),
                 "url": S("string", description="Link to download the label."),
                 "base64": S("string", nullable=True, description="The label as Base64. `null` unless you send `format=BASE64`.")}}}}}}
+    pickup_loc_schema = {"type": "object", "nullable": True, "description": "Where the carrier collects the parcel. Leave it out to collect from the order origin. Must be in the same state as the order origin. Only `address` is required; contact fields you leave out are taken from the order origin.",
+                         "required": ["address"], "properties": {
+        "address": {"$ref": "#/components/schemas/OrderAddress"},
+        "first_name": S("string", description="2 to 100 characters. Send together with `last_name`.", example="Sam"),
+        "last_name": S("string", description="2 to 100 characters. Send together with `first_name`.", example="Perera"),
+        "business_name": S("string", description="Maximum 100 characters.", example="Acme Warehouse"),
+        "email": S("string", description="Valid email, maximum 100 characters.", example="warehouse@acme.com.au"),
+        "phone": S("string", description="Optional leading +, then 10 to 20 digits, spaces, hyphens or parentheses.", example="0412000111")}}
     pickup_request = {"type": "object", "required": ["booking_id", "tracking_number", "pickup_date"], "properties": {
         "booking_id": S("string", description="The `data.booking_id` returned by Create Order.", example=C.BOOKING),
         "tracking_number": S("string", pattern="^[A-Za-z0-9]+$", description="The order's tracking number. Must belong to the booking.", example=C.TRACK),
         "pickup_date": S("string", format="date-time", description="ISO 8601 date and time with an offset. Not in the past, on a weekend or on a holiday.",
-                         example="2026-12-15T00:00:00+11:00")}}
+                         example="2026-12-15T00:00:00+11:00"),
+        "pickup_location": pickup_loc_schema}}
     pickup_response = {"type": "object", "properties": {
         "timestamp": S("string", example=C.TS_PICKUP), "request_id": S("string"), "status_code": S("integer", example=201),
         "message": S("string", example="Pickup requested"),
         "data": {"type": "object", "properties": {
             "pickup_id": S("string", example="PU000000871"), "booking_id": S("string", example=C.BOOKING),
             "tracking_number": S("string", example=C.TRACK), "pickup_date": S("string", example="2026-12-15T00:00:00+11:00"),
-            "estimated_delivery_days": S("integer", example=4)}}}}
+            "estimated_delivery_days": S("integer", example=4),
+            "pickup_location": {"type": "object", "description": "Where the carrier collects the parcel. Your `pickup_location` with missing contact fields taken from the order origin, or the order origin when you sent none.",
+                                "properties": {
+                "business_name": S("string", nullable=True, example="Acme Pty Ltd"), "first_name": S("string", example="Jane"),
+                "last_name": S("string", example="Doe"), "email": S("string", nullable=True, example="jane@acme.com.au"),
+                "phone": S("string", nullable=True, example="0412345678"),
+                "address": {"$ref": "#/components/schemas/OrderAddress"}}}}}}}
     error_item = {"type": "object", "properties": {
         "field": S("string", description="The field path. Empty when the error is not about one field.", example="destination.address.postcode"),
         "code": S("string", description="A stable code to branch on in your code.", example="INVALID_DESTINATION_POSTCODE_FORMAT"),
@@ -461,15 +480,21 @@ def build_openapi():
         ("responses", order_resp)])
     # pickup
     byp = {}
-    preq = [("Pickup requested", C.base_pickup())]
+    preq = []
+    ok_pairs = []
+    for name, mutate, resp in C.pickup_success_cases():
+        ok_pairs.append((name, resp))
+        preq.append((name, mutate(C.base_pickup()) if mutate else C.base_pickup()))
     for c in C.pickup_cases():
+        if not c["oa"]:
+            continue
         byp.setdefault(c["http"], []).append((c["name"], c["response"]))
         if c["name"] == "Malformed JSON":
             continue
         preq.append((c["name"], c["mutate"](C.base_pickup()) if c["mutate"] else C.base_pickup()))
     pick_resp = resp_block(byp)
     pick_resp["201"] = {"description": "Created", "content": {"application/json": {
-        "schema": ref("PickupResponse"), "examples": examples_for([("Pickup requested", C.pickup_ok())])}}}
+        "schema": ref("PickupResponse"), "examples": examples_for(ok_pairs)}}}
     pick_resp = OrderedDict(sorted(pick_resp.items(), key=lambda kv: int(kv[0])))
     pick_op = OrderedDict([
         ("tags", ["Create Order"]), ("summary", "Create Pickup Request"), ("operationId", "createPickupRequest"),

@@ -15,7 +15,7 @@ slug: errors-and-status-codes
 | 403 | Your client cannot act for the `Customer-Client-Id`. | Create Order, Create Pickup Request. |
 | 404 | The shipment, label or booking was not found, or the label is not ready. | Labels, bulk labels, tracking, Create Pickup Request. |
 | 409 | The request conflicts with an earlier one. | Create Order, Create Pickup Request. |
-| 422 | The request is valid, but the order cannot be made as asked. | Create Order. |
+| 422 | The request is valid, but the order or pickup cannot be made as asked. | Create Order, Create Pickup Request. |
 | 429 | You sent too many requests. | Tracking and rates. |
 | 500 | An internal error occurred. | All endpoints. |
 | 503 | A service the endpoint depends on is unavailable. | All endpoints. |
@@ -35,7 +35,7 @@ These endpoints return `data.errors[]`. Each error has a `field`, a `code` and a
 
 ### How validation codes are built
 
-A code is built from the field path in uppercase. Dots become underscores, and `address` is left out. For example, `destination.address.postcode` becomes `DESTINATION_POSTCODE`.
+A code is built from the field path in uppercase. Dots become underscores, and `address` is left out. For example, `destination.address.postcode` becomes `DESTINATION_POSTCODE`, and `pickup_location.address.line1` becomes `PICKUP_LOCATION_LINE1`.
 
 | Code pattern | Meaning | Example |
 | --- | --- | --- |
@@ -63,6 +63,7 @@ A code is built from the field path in uppercase. Dots become underscores, and `
 | 400 | `PICKUP_DATE_IN_PAST` | The pickup date is in the past. |
 | 400 | `PICKUP_DATE_WEEKEND` | The pickup date is on a weekend. |
 | 400 | `PICKUP_DATE_HOLIDAY` | The pickup date is on a holiday. |
+| 400 | `PICKUP_LOCATION_STATE_MISMATCH` | Pickup only. The `pickup_location` is in a different state from the order origin. |
 | 403 | `CUSTOMER_CLIENT_NOT_PERMITTED` | Your client cannot act for this customer client. |
 | 404 | `BOOKING_NOT_FOUND` | Pickup only. No order exists for the booking ID. |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | The key was already used with a different request. |
@@ -71,6 +72,7 @@ A code is built from the field path in uppercase. Dots become underscores, and `
 | 422 | `SIGNATURE_ON_DELIVERY_NOT_AVAILABLE` | Signature on delivery is not available for this order. |
 | 422 | `PARCEL_PROTECTION_NOT_AVAILABLE` | Parcel protection is not available for this order. |
 | 422 | `CARRIER_NOT_AVAILABLE` | No service is available for this order on the selected route. |
+| 422 | `PICKUP_LOCATION_NOT_SERVICEABLE` | Pickup only. The order's carrier cannot collect from the `pickup_location` and deliver to the order's destination. |
 | 500 | `INTERNAL_ERROR` | An unexpected error. Quote the `request_id`. |
 | 503 | `SERVICE_UNAVAILABLE` | The service is temporarily unavailable. |
 

@@ -228,7 +228,7 @@ Each dimension is converted to metres and rounded to four decimal places before 
 
 ## Create a pickup request
 
-Book a pickup for an order you created. Send the `booking_id` and `tracking_number` from the order.
+Book a pickup for an order you created. Send the `booking_id` and `tracking_number` from the order. The carrier collects from the order's origin address unless you send a `pickup_location`.
 
 ```bash
 curl -X POST "BASE_URL/v1/pickups" \
@@ -248,6 +248,7 @@ curl -X POST "BASE_URL/v1/pickups" \
 | `booking_id` | Yes | The `booking_id` from Create Order. |
 | `tracking_number` | Yes | The order's tracking number. It must belong to the booking. |
 | `pickup_date` | Yes | A real date and time in ISO 8601 with an offset. Not in the past, on a weekend or on a holiday. |
+| `pickup_location` | No | Where the carrier collects the parcel. Leave it out to collect from the order origin. See below. |
 
 The API returns HTTP `201`.
 
@@ -262,10 +263,68 @@ The API returns HTTP `201`.
     "booking_id": "PG000104512",
     "tracking_number": "HB2T000100045",
     "pickup_date": "2026-12-15T00:00:00+11:00",
-    "estimated_delivery_days": 4
+    "estimated_delivery_days": 4,
+    "pickup_location": {
+      "business_name": "Acme Pty Ltd",
+      "first_name": "Jane",
+      "last_name": "Doe",
+      "email": "jane@acme.com.au",
+      "phone": "0412345678",
+      "address": {
+        "line1": "1 George St",
+        "line2": "Level 2",
+        "suburb": "SYDNEY",
+        "state": "NSW",
+        "postcode": "2000",
+        "country": "AU"
+      }
+    }
   }
 }
 ```
+
+`data.pickup_location` shows where the carrier will collect the parcel.
+
+### Collect from a different location
+
+Send `pickup_location` when the parcel is not at the order's origin address, for example at a warehouse.
+
+```json
+{
+  "booking_id": "PG000104512",
+  "tracking_number": "HB2T000100045",
+  "pickup_date": "2026-12-15T00:00:00+11:00",
+  "pickup_location": {
+    "business_name": "Acme Warehouse",
+    "first_name": "Sam",
+    "last_name": "Perera",
+    "email": "warehouse@acme.com.au",
+    "phone": "0412000111",
+    "address": {
+      "line1": "20 Industrial Rd",
+      "line2": null,
+      "suburb": "ALEXANDRIA",
+      "state": "NSW",
+      "postcode": "2015",
+      "country": "AU"
+    }
+  }
+}
+```
+
+| Field | Required | Rules |
+| --- | --- | --- |
+| `pickup_location.address` | Yes | `line1`, `suburb`, `state`, `postcode` and `country` are required. `line2` is optional. Same rules as the order addresses. |
+| `pickup_location.first_name`, `last_name` | No | 2 to 100 characters. Send both or neither. |
+| `pickup_location.business_name` | No | Maximum 100 characters. Whitespace only is rejected. |
+| `pickup_location.email` | No | Valid email, maximum 100 characters. |
+| `pickup_location.phone` | No | 10 to 20 digits, spaces, hyphens or parentheses, with an optional leading `+`. |
+
+- Only the address is required. Contact fields you leave out (or send as `null`) are taken from the order origin.
+- The pickup location must be in the same state as the order origin.
+- The carrier must be able to collect from the pickup location and deliver to the order's destination. If it cannot, the API returns `422 PICKUP_LOCATION_NOT_SERVICEABLE`.
+- The pickup date rules (past, weekend, holiday) use the pickup location's state.
+- The order does not change. Its origin, label and price stay the same, and no new quote is returned.
 
 ## Errors
 
@@ -305,7 +364,7 @@ Do not depend on the order of errors.
 | 403 | Your client cannot act for this `Customer-Client-Id`. | Check the customer client ID. |
 | 404 | Pickup only. No order exists for the `booking_id`. | Check the booking ID. |
 | 409 | The `Idempotency-Key` was used with a different request, a pickup already exists, or the tracking number is a duplicate. | Use a new key or a new tracking number. |
-| 422 | The request is valid, but an add-on or the carrier is not available for it. | Remove the add-on or change the carrier. |
+| 422 | The request is valid, but an add-on or the carrier is not available for it, or the carrier cannot collect from the `pickup_location`. | Remove the add-on, change the carrier, or change or remove the pickup location. |
 | 500, 503 | A server error. | Retry with an increasing delay. |
 
 The full list of codes is in [Errors and status codes](/errors-and-status-codes).

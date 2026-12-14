@@ -48,6 +48,21 @@ def base_pickup():
     return {"booking_id": BOOKING, "tracking_number": TRACK, "pickup_date": "2026-12-15T00:00:00+11:00"}
 
 
+def pickup_loc():
+    """A full pickup_location (a warehouse in the same state as the order origin)."""
+    return {
+        "business_name": "Acme Warehouse", "first_name": "Sam", "last_name": "Perera",
+        "email": "warehouse@acme.com.au", "phone": "0412000111",
+        "address": {"line1": "20 Industrial Rd", "line2": None, "suburb": "ALEXANDRIA",
+                    "state": "NSW", "postcode": "2015", "country": "AU"},
+    }
+
+
+def origin_contact():
+    """The order origin, used as the default pickup location."""
+    return base_order()["origin"]
+
+
 def setp(obj, path, value):
     o = obj
     parts = path.split(".")
@@ -329,19 +344,42 @@ def order_ok(price, base64=None):
                   "url": "https://<label-cdn>/labels/HB2T000100045/2f9c0d1e.pdf", "base64": base64}})
 
 
-def pickup_ok():
+def pickup_ok(location=None):
     return envelope(201, "Pickup requested", {
         "pickup_id": "PU000000871", "booking_id": BOOKING, "tracking_number": TRACK,
-        "pickup_date": "2026-12-15T00:00:00+11:00", "estimated_delivery_days": 4},
+        "pickup_date": "2026-12-15T00:00:00+11:00", "estimated_delivery_days": 4,
+        "pickup_location": location if location is not None else origin_contact()},
         ts=TS_PICKUP, rid="9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80")
+
+
+def pickup_success_cases():
+    """(name, mutate, response). The first one is the plain request with no pickup_location."""
+    def with_loc(b):
+        b["pickup_location"] = pickup_loc()
+        return b
+
+    def with_addr_only(b):
+        b["pickup_location"] = {"address": pickup_loc()["address"]}
+        return b
+
+    addr_loc = origin_contact()
+    addr_loc["address"] = pickup_loc()["address"]
+    return [
+        ("Pickup requested", None, pickup_ok()),
+        ("Pickup requested with pickup_location", with_loc, pickup_ok(pickup_loc())),
+        ("Pickup requested with pickup_location address only", with_addr_only, pickup_ok(addr_loc)),
+    ]
 
 
 # ------------------------------------------------------------------ pickup cases
 def pickup_cases():
+    """Each case: dict(http, name, mutate, response, note, drop_header, oa). oa=False keeps the case
+    in Postman only (the OpenAPI file shows a short list)."""
     cases = []
 
-    def add(http, name, mutate, response, note=""):
-        cases.append(dict(http=http, name=name, mutate=mutate, response=response, note=note))
+    def add(http, name, mutate, response, note="", drop_header=None, oa=True):
+        cases.append(dict(http=http, name=name, mutate=mutate, response=response, note=note,
+                          drop_header=drop_header, oa=oa))
 
     def pf(path, code, text, message=None):
         return envelope(400, "Pickup validation failed",
@@ -376,6 +414,104 @@ def pickup_cases():
         envelope(400, "Invalid JSON format. Please check your request body and try again.", None,
                  ts=TS_PICKUP, rid="9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"),
         note="The request body is not valid JSON.")
+
+    # --- pickup_location
+    def withloc(fn):
+        def m(b):
+            loc = pickup_loc()
+            fn(loc)
+            b["pickup_location"] = loc
+            return b
+        return m
+
+    def ploc(name, fn, path, code, text, message=None, oa=False):
+        add(400, f"pickup_location.{name}" if not name.startswith("pickup_location") else name,
+            withloc(fn), pf(path, code, text, message), oa=oa)
+
+    ploc("address missing", lambda l: dropp(l, "address"), "pickup_location.address",
+         "PICKUP_LOCATION_ADDRESS_REQUIRED", "This field is required.", oa=True)
+    ploc("first_name missing when last_name is sent", lambda l: dropp(l, "first_name"),
+         "pickup_location.first_name", "PICKUP_LOCATION_FIRST_NAME_REQUIRED",
+         "This field is required when pickup_location.last_name is sent.")
+    ploc("last_name missing when first_name is sent", lambda l: dropp(l, "last_name"),
+         "pickup_location.last_name", "PICKUP_LOCATION_LAST_NAME_REQUIRED",
+         "This field is required when pickup_location.first_name is sent.")
+    for fld, short, bad in (("first_name", "S", "Sam2"), ("last_name", "P", "Perera#")):
+        path, c = f"pickup_location.{fld}", f"PICKUP_LOCATION_{fld.upper()}"
+        ploc(f"{fld} too short", lambda l, fld=fld, v=short: setp(l, fld, v), path, f"{c}_TOO_SHORT",
+             "Must be at least 2 characters.")
+        ploc(f"{fld} too long", lambda l, fld=fld: setp(l, fld, "A" * 101), path, f"{c}_TOO_LONG",
+             "Only 100 characters allowed.")
+        ploc(f"{fld} invalid characters", lambda l, fld=fld, v=bad: setp(l, fld, v), path,
+             f"INVALID_{c}_FORMAT", "Only letters, spaces, and ( - ' ) are allowed")
+    path = "pickup_location.business_name"
+    ploc("business_name whitespace only", lambda l: setp(l, "business_name", "   "), path,
+         "PICKUP_LOCATION_BUSINESS_NAME_BLANK", "This field is required.")
+    ploc("business_name too long", lambda l: setp(l, "business_name", "A" * 101), path,
+         "PICKUP_LOCATION_BUSINESS_NAME_TOO_LONG", "Only 100 characters allowed.")
+    ploc("business_name invalid characters", lambda l: setp(l, "business_name", "Acme @ Warehouse"), path,
+         "INVALID_PICKUP_LOCATION_BUSINESS_NAME_FORMAT", "Only letters, spaces, and ( . , - ' ) are allowed")
+    ploc("email invalid format", lambda l: setp(l, "email", "warehouse.acme.com.au"), "pickup_location.email",
+         "INVALID_PICKUP_LOCATION_EMAIL_FORMAT", "This field format is incorrect.")
+    ploc("email too long", lambda l: setp(l, "email", "a" * 89 + "@acme.com.au"), "pickup_location.email",
+         "PICKUP_LOCATION_EMAIL_TOO_LONG", "Maximum length is 100 characters.")
+    ploc("phone invalid format", lambda l: setp(l, "phone", "04-12ABC"), "pickup_location.phone",
+         "INVALID_PICKUP_LOCATION_PHONE_FORMAT", "This field format is incorrect.")
+    ploc("phone too long", lambda l: setp(l, "phone", "+61 412 000 111 222 333"), "pickup_location.phone",
+         "PICKUP_LOCATION_PHONE_TOO_LONG", "Maximum length is 20 characters.")
+    for fld in ("line1", "suburb", "state"):
+        ploc(f"address.{fld} missing", lambda l, fld=fld: dropp(l, f"address.{fld}"),
+             f"pickup_location.address.{fld}", f"PICKUP_LOCATION_{fld.upper()}_REQUIRED",
+             "This field is required.")
+    ploc("address.state unknown", lambda l: setp(l, "address.state", "NEW SOUTH WALES"),
+         "pickup_location.address.state", "INVALID_PICKUP_LOCATION_STATE",
+         f"Invalid value. Accepted values are {STATES}.")
+    ploc("address.postcode missing", lambda l: dropp(l, "address.postcode"),
+         "pickup_location.address.postcode", "PICKUP_LOCATION_POSTCODE_REQUIRED", "This field is required.")
+    ploc("address.postcode invalid", lambda l: setp(l, "address.postcode", "20A5"),
+         "pickup_location.address.postcode", "INVALID_PICKUP_LOCATION_POSTCODE_FORMAT", "Invalid postcode.")
+    ploc("address.country missing", lambda l: dropp(l, "address.country"),
+         "pickup_location.address.country", "PICKUP_LOCATION_COUNTRY_REQUIRED", "This field is required.")
+    cpath = "pickup_location.address.country"
+    add(400, "pickup_location.address.country lowercase",
+        withloc(lambda l: setp(l, "address.country", "au")),
+        envelope(400, "Pickup validation failed", {"booking_id": BOOKING, "errors": [
+            verr(cpath, "INVALID_PICKUP_LOCATION_COUNTRY_FORMAT", "Invalid country format."),
+            verr(cpath, "INVALID_PICKUP_LOCATION_COUNTRY", "Invalid country. Expected value: 'AU'.")]},
+            ts=TS_PICKUP, rid="9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"), oa=False)
+    ploc("address.country not AU", lambda l: setp(l, "address.country", "NZ"), cpath,
+         "INVALID_PICKUP_LOCATION_COUNTRY", "Invalid country. Expected value: 'AU'.")
+
+    def many_loc(b):
+        setp(b, "pickup_date", "2026-12-15")
+        loc = pickup_loc()
+        loc["first_name"] = "S"
+        dropp(loc, "address.postcode")
+        b["pickup_location"] = loc
+        return b
+    add(400, "multiple validation errors with pickup_location", many_loc,
+        envelope(400, "Pickup validation failed", {"booking_id": BOOKING, "errors": [
+            verr("pickup_date", "INVALID_PICKUP_DATE_FORMAT",
+                 "Invalid date format. Expected format is YYYY-MM-DDThh:mm:ss+hh:mm."),
+            verr("pickup_location.first_name", "PICKUP_LOCATION_FIRST_NAME_TOO_SHORT",
+                 "Must be at least 2 characters."),
+            verr("pickup_location.address.postcode", "PICKUP_LOCATION_POSTCODE_REQUIRED",
+                 "This field is required.")]},
+            ts=TS_PICKUP, rid="9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"))
+
+    def other_state(b):
+        loc = pickup_loc()
+        loc["address"] = {"line1": "5 Queen St", "line2": None, "suburb": "MELBOURNE",
+                          "state": "VIC", "postcode": "3000", "country": "AU"}
+        b["pickup_location"] = loc
+        return b
+    add(400, "pickup_location in a different state from the order origin", other_state,
+        pf("pickup_location.address.state", "PICKUP_LOCATION_STATE_MISMATCH",
+           "The pickup location must be in the same state as the order origin."))
+    add(400, "Customer-Client-Id header missing", None,
+        simple_error(400, "Customer-Client-Id header is required.", "CUSTOMER_CLIENT_ID_REQUIRED",
+                     "Customer-Client-Id", ts=TS_PICKUP, rid="9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80"),
+        drop_header="Customer-Client-Id")
     t = dict(ts=TS_PICKUP, rid="9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80")
     add(401, "Missing or unreadable Bearer token", None,
         envelope(401, "Invalid Bearer token: could not extract username", None, **t))
@@ -388,6 +524,17 @@ def pickup_cases():
     add(409, "Idempotency-Key reused with a different request", None,
         simple_error(409, "This Idempotency-Key was already used with a different request body.", "IDEMPOTENCY_KEY_REUSED",
                      "Idempotency-Key", **t))
+    unserv = "No service is available to collect from this pickup location for the order's carrier and destination. Check the pickup address, or leave pickup_location out to collect from the order origin."
+
+    def far_loc(b):
+        loc = pickup_loc()
+        loc["address"] = {"line1": "1 Station St", "line2": None, "suburb": "BOURKE",
+                          "state": "NSW", "postcode": "2840", "country": "AU"}
+        b["pickup_location"] = loc
+        return b
+    add(422, "pickup_location not serviceable", far_loc,
+        envelope(422, unserv, {"booking_id": BOOKING, "errors": [
+            {"field": "pickup_location.address", "code": "PICKUP_LOCATION_NOT_SERVICEABLE", "message": unserv}]}, **t))
     add(500, "Internal server error", None,
         simple_error(500, "An unexpected error occurred. Quote the request_id when you contact support.", "INTERNAL_ERROR", **t))
     add(503, "Service unavailable", None,
@@ -514,7 +661,7 @@ Every error uses the same envelope. Check the HTTP status first, then read `data
 
 The examples on the right show the main responses. The Postman collection has an example for every validation rule."""
 
-PICKUP_DESC = """Request a pickup for an order you already created with **Create an Order and Label**. The carrier collects the parcel from the order's origin address on the date you choose.
+PICKUP_DESC = """Request a pickup for an order you already created with **Create an Order and Label**. The carrier collects the parcel on the date you choose, from the order's origin address or from the `pickup_location` you send.
 
 ## Request
 
@@ -536,6 +683,29 @@ PICKUP_DESC = """Request a pickup for an order you already created with **Create
 | `booking_id` | string | Yes | The `data.booking_id` returned by **Create an Order and Label**. |
 | `tracking_number` | string | Yes | The order's tracking number. Letters and digits only. It must belong to the booking. |
 | `pickup_date` | string | Yes | A real date and time in ISO 8601 with an offset, for example `2026-12-15T00:00:00+11:00`. It cannot be in the past, on a weekend or on a holiday. |
+| `pickup_location` | object | No | Where the carrier collects the parcel. Leave it out (or send `null`) to collect from the order origin. See **Collect from a different location**. |
+| `pickup_location.address` | object | Yes, when `pickup_location` is sent | The collection address. |
+| `pickup_location.address.line1` | string | Yes | Street address. |
+| `pickup_location.address.line2` | string | No | Optional address line. |
+| `pickup_location.address.suburb` | string | Yes | Suburb. |
+| `pickup_location.address.state` | string | Yes | One of NSW, VIC, QLD, WA, SA, TAS, NT, ACT. It must be the same state as the order origin. |
+| `pickup_location.address.postcode` | string | Yes | 4 to 6 digits. For Australian addresses use the real four-digit postcode and keep leading zeroes. |
+| `pickup_location.address.country` | string | Yes | Exactly `AU`, in uppercase. |
+| `pickup_location.first_name` | string | No | 2 to 100 characters. Letters, spaces, apostrophe, hyphen and parentheses only. Send it together with `last_name`. |
+| `pickup_location.last_name` | string | No | 2 to 100 characters. Letters, spaces, apostrophe, hyphen and parentheses only. Send it together with `first_name`. |
+| `pickup_location.business_name` | string | No | Maximum 100 characters. Letters, spaces, period, comma, apostrophe and hyphen only. Whitespace only is rejected. |
+| `pickup_location.email` | string | No | Valid email, maximum 100 characters. |
+| `pickup_location.phone` | string | No | Optional leading `+`, then 10 to 20 digits, spaces, hyphens or parentheses. |
+
+### Collect from a different location
+
+Send `pickup_location` when the parcel is not at the order's origin address, for example at a warehouse.
+
+- Only `pickup_location.address` is required. Contact fields you leave out (or send as `null`) are taken from the order origin. Send `first_name` and `last_name` together.
+- The pickup location must be in the same state as the order origin.
+- We check that the order's carrier can collect from the pickup location and deliver to the order's destination. If it cannot, the API returns `422 PICKUP_LOCATION_NOT_SERVICEABLE`.
+- The pickup date rules (past, weekend, holiday) use the pickup location's state.
+- The order itself does not change: its origin, label and price stay the same, and no new quote is returned.
 
 ## Response
 
@@ -548,6 +718,7 @@ On success the API returns HTTP `201`.
 | `data.tracking_number` | The tracking number. |
 | `data.pickup_date` | The confirmed pickup date. |
 | `data.estimated_delivery_days` | The estimated number of days to deliver. |
+| `data.pickup_location` | Where the carrier collects the parcel: the `pickup_location` you sent, with missing contact fields taken from the order origin, or the order origin when you sent none. |
 
 ## Errors
 
@@ -555,11 +726,12 @@ Pickup errors use the same envelope and `data.errors[]` format as **Create an Or
 
 | HTTP | When |
 | --- | --- |
-| 400 | A field is missing or wrong, or the tracking number does not belong to the booking. |
+| 400 | A field is missing or wrong, the tracking number does not belong to the booking, or the pickup location is in a different state from the order origin. |
 | 401 | The Bearer token is missing, expired or unreadable. |
 | 403 | Your client is not allowed to act for the `Customer-Client-Id`. |
 | 404 | No order exists for the `booking_id`. |
 | 409 | A pickup was already requested for the booking, or the `Idempotency-Key` was used with a different request. |
+| 422 | The order's carrier cannot collect from the `pickup_location` (`PICKUP_LOCATION_NOT_SERVICEABLE`). |
 | 500 / 503 | A server error. Retry with an increasing delay, and quote the `request_id` if it continues. |"""
 
 FOLDER_DESC = """Create an order with a carrier, get its label, and ask for a pickup. This is the carrier management module.

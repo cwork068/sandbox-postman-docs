@@ -17,7 +17,7 @@ slug: glossary
 | **Idempotency key** (`Idempotency-Key`) | A UUID header that makes a call safe to retry. The same key with the same request cannot create a second order. |
 | **Order** | A booking made with a carrier through Create Order. It returns a price and a label. |
 | **PARCELPOINT** | A collection or drop-off location. Its `parcelpoint_id` identifies it. |
-| **Pickup request** | A request for the carrier to collect an order from its origin address. |
+| **Pickup request** | A request for the carrier to collect an order from its origin address, or from a `pickup_location` you send. |
 | **PP2H** | PARCELPOINT to home delivery. |
 | **PP2PP** | PARCELPOINT to PARCELPOINT delivery. |
 | **Product type** (`product_type`) | The delivery type of a shipment: `PP2PP`, `PP2H`, `H2PP` or `H2H`. |
