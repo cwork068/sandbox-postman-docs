@@ -121,16 +121,20 @@ def build_order_item():
     # Postman variables are quoted strings in JSON; keep them as plain text in the raw body.
     request = {"auth": AUTH, "method": "POST", "header": headers,
                "body": {"mode": "raw", "raw": body_text, "options": {"raw": {"language": "json"}}},
-               "url": pm_url("/v1/orders", req_query),
+               "url": pm_url("/v1/labels", req_query),
                "description": "# Create an Order and Label\n\n" + C.ORDER_DESC}
     responses = []
 
-    def orig(body_obj, query=None, drop_header=None, raw=None, desc=""):
+    def orig(body_obj, query=None, drop_header=None, raw=None, desc="", set_header=None):
         q = query if query is not None else []
-        return {"auth": AUTH, "method": "POST", "header": example_headers(pm_headers(drop=drop_header)),
+        hdrs = example_headers(pm_headers(drop=drop_header))
+        for h in hdrs:
+            if set_header and h["key"] in set_header:
+                h["value"] = set_header[h["key"]]
+        return {"auth": AUTH, "method": "POST", "header": hdrs,
                 "body": {"mode": "raw", "raw": raw if raw is not None else C.body_json(body_obj),
                          "options": {"raw": {"language": "json"}}},
-                "url": pm_url("/v1/orders", q), **({"description": desc} if desc else {})}
+                "url": pm_url("/v1/labels", q), **({"description": desc} if desc else {})}
 
     # --- success
     responses.append(pm_response("Order created", 201, C.order_ok(C.price_basic()), orig(C.base_order(),
@@ -162,7 +166,8 @@ def build_order_item():
         elif o["mutate"]:
             bb = o["mutate"](bb)
         responses.append(pm_response(o["name"], o["http"], o["response"],
-                                     orig(bb, query=q, drop_header=o["drop_header"], raw=raw, desc=o["note"])))
+                                     orig(bb, query=q, drop_header=o["drop_header"], raw=raw, desc=o["note"],
+                                          set_header=o["set_header"])))
     item = {"name": "Create an Order and Label", "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ORDER_TEST}}],
             "request": request, "response": responses}
     return item
@@ -450,7 +455,7 @@ def build_openapi():
     order_op = OrderedDict([
         ("tags", ["Create Order"]), ("summary", "Create an Order and Label"), ("operationId", "createAnOrderAndLabel"),
         ("description", C.ORDER_DESC.split("\n## Request\n")[0] + "\n" + "## Request\n" + C.ORDER_DESC.split("\n## Request\n", 1)[1]
-         .replace("`POST /v1/orders[?format=BASE64]`\n\n", "", 1)),
+         .replace("`POST /v1/labels[?format=BASE64]`\n\n", "", 1)),
         ("parameters", common_params(True)),
         ("requestBody", {"required": True, "content": {"application/json": {"schema": ref("OrderRequest"), "examples": examples_for(req_ex)}}}),
         ("responses", order_resp)])
@@ -479,7 +484,8 @@ def update_openapi():
     path = f"{REPO}/fern/openapi.json"
     spec = json.load(open(path, encoding="utf-8"), object_pairs_hook=OrderedDict)
     order_op, pick_op = build_openapi()
-    spec["paths"]["/v1/orders"] = OrderedDict([("post", order_op)])
+    spec["paths"].pop("/v1/orders", None)  # the route was renamed to /v1/labels
+    spec["paths"]["/v1/labels"] = OrderedDict([("post", order_op)])
     spec["paths"]["/v1/pickups"] = OrderedDict([("post", pick_op)])
     spec["tags"] = [t for t in spec["tags"] if t["name"] != "Create Order"]
     spec["tags"].append({"name": "Create Order", "description": C.FOLDER_DESC})

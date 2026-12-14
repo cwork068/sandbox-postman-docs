@@ -8,7 +8,7 @@ The carrier management module has two calls:
 
 | Call | What it does |
 | --- | --- |
-| `POST /v1/orders` | Creates an order with a carrier and returns the price and the label. |
+| `POST /v1/labels` | Creates an order with a carrier and returns the price and the label. |
 | `POST /v1/pickups` | Books a pickup for an order you created. |
 
 Use this flow: get a token, create the order, then request the pickup. See [Authentication](/authentication) for the token.
@@ -21,7 +21,7 @@ Both calls use the same headers. Every response has a `request_id`. Quote it whe
 | --- | --- | --- | --- |
 | `Authorization` | Header | Yes | `Bearer <access_token>`. |
 | `Customer-Client-Id` | Header | Yes | The customer client the request is made for. |
-| `Idempotency-Key` | Header | No | A UUID that makes the call safe to retry. Send the same key only when you repeat the identical request. |
+| `Idempotency-Key` | Header | No | A UUID that makes the call safe to retry. Send the same key only when you repeat the identical request. Up to 128 characters. |
 | `Content-Type` | Header | Yes | `application/json`. |
 | `format` | Query | No | Create Order only. `BASE64` also returns the label as Base64. |
 
@@ -31,7 +31,7 @@ Send one JSON object. An array is rejected.
 
 <CodeBlocks>
 ```bash title="cURL"
-curl -X POST "BASE_URL/v1/orders" \
+curl -X POST "BASE_URL/v1/labels" \
   -H "Authorization: Bearer ACCESS_TOKEN" \
   -H "Customer-Client-Id: YOUR_CUSTOMER_CLIENT_ID" \
   -H "Idempotency-Key: 3f6c1d2e-8a4b-4c7d-9e10-2b3c4d5e6f70" \
@@ -86,7 +86,7 @@ curl -X POST "BASE_URL/v1/orders" \
 ```
 
 ```javascript title="JavaScript"
-const res = await fetch("BASE_URL/v1/orders", {
+const res = await fetch("BASE_URL/v1/labels", {
   method: "POST",
   headers: {
     Authorization: `Bearer ${accessToken}`,
@@ -104,7 +104,7 @@ import uuid
 import requests
 
 res = requests.post(
-    "BASE_URL/v1/orders",
+    "BASE_URL/v1/labels",
     headers={
         "Authorization": f"Bearer {access_token}",
         "Customer-Client-Id": "YOUR_CUSTOMER_CLIENT_ID",
@@ -178,7 +178,7 @@ Create Order checks the same rules as [Create a shipment](/create-a-shipment). H
 | Field | Required | Rules |
 | --- | --- | --- |
 | `carrier_code` | No | A supported carrier code, for example `YTO`. Send it to choose a specific carrier. |
-| `reference` | Recommended | Your own reference. Returned in the response and in every error. |
+| `reference` | Recommended | Your own reference, up to 100 characters. Returned in the response and in every error. |
 | `tracking_number` | No | Letters and digits only. Must be unique. It is returned in `data.tracking_number`. |
 | `origin`, `destination`, `parcel` | Yes | Objects. A missing one is rejected. |
 | `additional` | No | Omitted or null flags mean not enabled. |

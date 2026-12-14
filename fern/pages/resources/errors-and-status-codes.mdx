@@ -54,7 +54,9 @@ A code is built from the field path in uppercase. Dots become underscores, and `
 | --- | --- | --- |
 | 400 | `INVALID_FORMAT` | The `format` query parameter is not `BASE64`. |
 | 400 | `CUSTOMER_CLIENT_ID_REQUIRED` | The `Customer-Client-Id` header is missing. |
+| 400 | `INVALID_IDEMPOTENCY_KEY` | The `Idempotency-Key` is longer than 128 characters. |
 | 400 | `INVALID_CARRIER_CODE` | The `carrier_code` is not supported. |
+| 400 | `REFERENCE_TOO_LONG` | The `reference` is longer than 100 characters. |
 | 400 | `ORIGIN_REQUIRED`, `DESTINATION_REQUIRED`, `PARCEL_REQUIRED` | The object is missing. |
 | 400 | `PARCEL_WEIGHT_LIMIT_EXCEEDED` | The applicable weight is above 22 kg. |
 | 400 | `TRACKING_NUMBER_MISMATCH` | Pickup only. The tracking number does not belong to the booking. |

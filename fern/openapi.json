@@ -7565,14 +7565,631 @@
         }
       }
     },
-    "/v1/orders": {
+    "/v1/pickups": {
+      "post": {
+        "tags": [
+          "Create Order"
+        ],
+        "summary": "Create Pickup Request",
+        "operationId": "createPickupRequest",
+        "description": "Request a pickup for an order you already created with **Create an Order and Label**. The carrier collects the parcel from the order's origin address on the date you choose.\n\n## Request\n\n### Headers\n\n| Header | Required | Value | Description |\n| --- | --- | --- | --- |\n| `Authorization` | Yes | `Bearer {access_token}` | Access token from **Authentication > Generate Token**. |\n| `Customer-Client-Id` | Yes | Customer client ID | The customer client that owns the order. |\n| `Idempotency-Key` | No | UUID | Makes the call safe to retry. Send the same key only when you repeat the identical request. |\n| `Content-Type` | Yes | `application/json` | The body is JSON. |\n\n## Request body\n\n| Field | Type | Required | Rules |\n| --- | --- | --- | --- |\n| `booking_id` | string | Yes | The `data.booking_id` returned by **Create an Order and Label**. |\n| `tracking_number` | string | Yes | The order's tracking number. Letters and digits only. It must belong to the booking. |\n| `pickup_date` | string | Yes | A real date and time in ISO 8601 with an offset, for example `2026-12-15T00:00:00+11:00`. It cannot be in the past, on a weekend or on a holiday. |\n\n## Response\n\nOn success the API returns HTTP `201`.\n\n| Field | Meaning |\n| --- | --- |\n| `data.pickup_id` | The pickup ID. |\n| `data.booking_id` | The booking ID. |\n| `data.tracking_number` | The tracking number. |\n| `data.pickup_date` | The confirmed pickup date. |\n| `data.estimated_delivery_days` | The estimated number of days to deliver. |\n\n## Errors\n\nPickup errors use the same envelope and `data.errors[]` format as **Create an Order and Label**.\n\n| HTTP | When |\n| --- | --- |\n| 400 | A field is missing or wrong, or the tracking number does not belong to the booking. |\n| 401 | The Bearer token is missing, expired or unreadable. |\n| 403 | Your client is not allowed to act for the `Customer-Client-Id`. |\n| 404 | No order exists for the `booking_id`. |\n| 409 | A pickup was already requested for the booking, or the `Idempotency-Key` was used with a different request. |\n| 500 / 503 | A server error. Retry with an increasing delay, and quote the `request_id` if it continues. |",
+        "parameters": [
+          {
+            "name": "Customer-Client-Id",
+            "in": "header",
+            "required": true,
+            "description": "The customer client the request is made for.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "CUST-100045"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "A UUID that makes the call safe to retry. Send the same key only to repeat the identical request.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "3f6c1d2e-8a4b-4c7d-9e10-2b3c4d5e6f70"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickupRequest"
+              },
+              "examples": {
+                "pickup-requested": {
+                  "summary": "Pickup requested",
+                  "value": {
+                    "booking_id": "PG000104512",
+                    "tracking_number": "HB2T000100045",
+                    "pickup_date": "2026-12-15T00:00:00+11:00"
+                  }
+                },
+                "booking-id-missing": {
+                  "summary": "booking_id missing",
+                  "value": {
+                    "tracking_number": "HB2T000100045",
+                    "pickup_date": "2026-12-15T00:00:00+11:00"
+                  }
+                },
+                "tracking-number-missing": {
+                  "summary": "tracking_number missing",
+                  "value": {
+                    "booking_id": "PG000104512",
+                    "pickup_date": "2026-12-15T00:00:00+11:00"
+                  }
+                },
+                "tracking-number-invalid-characters": {
+                  "summary": "tracking_number invalid characters",
+                  "value": {
+                    "booking_id": "PG000104512",
+                    "tracking_number": "HB2-T0001",
+                    "pickup_date": "2026-12-15T00:00:00+11:00"
+                  }
+                },
+                "tracking-number-does-not-belong-to-the-booking": {
+                  "summary": "tracking_number does not belong to the booking",
+                  "value": {
+                    "booking_id": "PG000104512",
+                    "tracking_number": "HB2T999999999",
+                    "pickup_date": "2026-12-15T00:00:00+11:00"
+                  }
+                },
+                "pickup-date-missing": {
+                  "summary": "pickup_date missing",
+                  "value": {
+                    "booking_id": "PG000104512",
+                    "tracking_number": "HB2T000100045"
+                  }
+                },
+                "pickup-date-invalid-format": {
+                  "summary": "pickup_date invalid format",
+                  "value": {
+                    "booking_id": "PG000104512",
+                    "tracking_number": "HB2T000100045",
+                    "pickup_date": "15/12/2026"
+                  }
+                },
+                "pickup-date-impossible-date": {
+                  "summary": "pickup_date impossible date",
+                  "value": {
+                    "booking_id": "PG000104512",
+                    "tracking_number": "HB2T000100045",
+                    "pickup_date": "2026-02-30T00:00:00+11:00"
+                  }
+                },
+                "pickup-date-in-the-past": {
+                  "summary": "pickup_date in the past",
+                  "value": {
+                    "booking_id": "PG000104512",
+                    "tracking_number": "HB2T000100045",
+                    "pickup_date": "2026-12-01T00:00:00+11:00"
+                  }
+                },
+                "pickup-date-on-a-weekend": {
+                  "summary": "pickup_date on a weekend",
+                  "value": {
+                    "booking_id": "PG000104512",
+                    "tracking_number": "HB2T000100045",
+                    "pickup_date": "2026-12-19T00:00:00+11:00"
+                  }
+                },
+                "pickup-date-on-a-holiday": {
+                  "summary": "pickup_date on a holiday",
+                  "value": {
+                    "booking_id": "PG000104512",
+                    "tracking_number": "HB2T000100045",
+                    "pickup_date": "2026-12-25T00:00:00+11:00"
+                  }
+                },
+                "missing-or-unreadable-bearer-token": {
+                  "summary": "Missing or unreadable Bearer token",
+                  "value": {
+                    "booking_id": "PG000104512",
+                    "tracking_number": "HB2T000100045",
+                    "pickup_date": "2026-12-15T00:00:00+11:00"
+                  }
+                },
+                "customer-client-not-permitted": {
+                  "summary": "Customer client not permitted",
+                  "value": {
+                    "booking_id": "PG000104512",
+                    "tracking_number": "HB2T000100045",
+                    "pickup_date": "2026-12-15T00:00:00+11:00"
+                  }
+                },
+                "booking-not-found": {
+                  "summary": "Booking not found",
+                  "value": {
+                    "booking_id": "PG000000000",
+                    "tracking_number": "HB2T000100045",
+                    "pickup_date": "2026-12-15T00:00:00+11:00"
+                  }
+                },
+                "pickup-already-requested": {
+                  "summary": "Pickup already requested",
+                  "value": {
+                    "booking_id": "PG000104512",
+                    "tracking_number": "HB2T000100045",
+                    "pickup_date": "2026-12-15T00:00:00+11:00"
+                  }
+                },
+                "idempotency-key-reused-with-a-different-request": {
+                  "summary": "Idempotency-Key reused with a different request",
+                  "value": {
+                    "booking_id": "PG000104512",
+                    "tracking_number": "HB2T000100045",
+                    "pickup_date": "2026-12-15T00:00:00+11:00"
+                  }
+                },
+                "internal-server-error": {
+                  "summary": "Internal server error",
+                  "value": {
+                    "booking_id": "PG000104512",
+                    "tracking_number": "HB2T000100045",
+                    "pickup_date": "2026-12-15T00:00:00+11:00"
+                  }
+                },
+                "service-unavailable": {
+                  "summary": "Service unavailable",
+                  "value": {
+                    "booking_id": "PG000104512",
+                    "tracking_number": "HB2T000100045",
+                    "pickup_date": "2026-12-15T00:00:00+11:00"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupResponse"
+                },
+                "examples": {
+                  "pickup-requested": {
+                    "summary": "Pickup requested",
+                    "value": {
+                      "timestamp": "2026-12-09T10:20:05",
+                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                      "status_code": 201,
+                      "message": "Pickup requested",
+                      "data": {
+                        "pickup_id": "PU000000871",
+                        "booking_id": "PG000104512",
+                        "tracking_number": "HB2T000100045",
+                        "pickup_date": "2026-12-15T00:00:00+11:00",
+                        "estimated_delivery_days": 4
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderErrorResponse"
+                },
+                "examples": {
+                  "booking-id-missing": {
+                    "summary": "booking_id missing",
+                    "value": {
+                      "timestamp": "2026-12-09T10:20:05",
+                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                      "status_code": 400,
+                      "message": "Pickup validation failed",
+                      "data": {
+                        "errors": [
+                          {
+                            "field": "booking_id",
+                            "code": "BOOKING_ID_REQUIRED",
+                            "message": "booking_id: This field is required."
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "tracking-number-missing": {
+                    "summary": "tracking_number missing",
+                    "value": {
+                      "timestamp": "2026-12-09T10:20:05",
+                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                      "status_code": 400,
+                      "message": "Pickup validation failed",
+                      "data": {
+                        "booking_id": "PG000104512",
+                        "errors": [
+                          {
+                            "field": "tracking_number",
+                            "code": "TRACKING_NUMBER_REQUIRED",
+                            "message": "tracking_number: This field is required."
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "tracking-number-invalid-characters": {
+                    "summary": "tracking_number invalid characters",
+                    "value": {
+                      "timestamp": "2026-12-09T10:20:05",
+                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                      "status_code": 400,
+                      "message": "Pickup validation failed",
+                      "data": {
+                        "booking_id": "PG000104512",
+                        "errors": [
+                          {
+                            "field": "tracking_number",
+                            "code": "INVALID_TRACKING_NUMBER_FORMAT",
+                            "message": "tracking_number: Only letters and digits are allowed."
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "tracking-number-does-not-belong-to-the-booking": {
+                    "summary": "tracking_number does not belong to the booking",
+                    "value": {
+                      "timestamp": "2026-12-09T10:20:05",
+                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                      "status_code": 400,
+                      "message": "Pickup validation failed",
+                      "data": {
+                        "booking_id": "PG000104512",
+                        "errors": [
+                          {
+                            "field": "tracking_number",
+                            "code": "TRACKING_NUMBER_MISMATCH",
+                            "message": "tracking_number: This tracking number does not belong to the booking."
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "pickup-date-missing": {
+                    "summary": "pickup_date missing",
+                    "value": {
+                      "timestamp": "2026-12-09T10:20:05",
+                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                      "status_code": 400,
+                      "message": "Pickup validation failed",
+                      "data": {
+                        "booking_id": "PG000104512",
+                        "errors": [
+                          {
+                            "field": "pickup_date",
+                            "code": "PICKUP_DATE_REQUIRED",
+                            "message": "pickup_date: This field is required."
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "pickup-date-invalid-format": {
+                    "summary": "pickup_date invalid format",
+                    "value": {
+                      "timestamp": "2026-12-09T10:20:05",
+                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                      "status_code": 400,
+                      "message": "Pickup validation failed",
+                      "data": {
+                        "booking_id": "PG000104512",
+                        "errors": [
+                          {
+                            "field": "pickup_date",
+                            "code": "INVALID_PICKUP_DATE_FORMAT",
+                            "message": "pickup_date: Invalid date format. Expected format is YYYY-MM-DDThh:mm:ss+hh:mm."
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "pickup-date-impossible-date": {
+                    "summary": "pickup_date impossible date",
+                    "value": {
+                      "timestamp": "2026-12-09T10:20:05",
+                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                      "status_code": 400,
+                      "message": "Pickup validation failed",
+                      "data": {
+                        "booking_id": "PG000104512",
+                        "errors": [
+                          {
+                            "field": "pickup_date",
+                            "code": "INVALID_PICKUP_DATE_FORMAT",
+                            "message": "pickup_date: Invalid date format. Expected format is YYYY-MM-DDThh:mm:ss+hh:mm."
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "pickup-date-in-the-past": {
+                    "summary": "pickup_date in the past",
+                    "value": {
+                      "timestamp": "2026-12-09T10:20:05",
+                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                      "status_code": 400,
+                      "message": "Pickup validation failed",
+                      "data": {
+                        "booking_id": "PG000104512",
+                        "errors": [
+                          {
+                            "field": "pickup_date",
+                            "code": "PICKUP_DATE_IN_PAST",
+                            "message": "pickup_date: Your preferred pickup date is in the past. Use a future date to move forward."
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "pickup-date-on-a-weekend": {
+                    "summary": "pickup_date on a weekend",
+                    "value": {
+                      "timestamp": "2026-12-09T10:20:05",
+                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                      "status_code": 400,
+                      "message": "Pickup validation failed",
+                      "data": {
+                        "booking_id": "PG000104512",
+                        "errors": [
+                          {
+                            "field": "pickup_date",
+                            "code": "PICKUP_DATE_WEEKEND",
+                            "message": "pickup_date: Pickup date cannot be a weekend."
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "pickup-date-on-a-holiday": {
+                    "summary": "pickup_date on a holiday",
+                    "value": {
+                      "timestamp": "2026-12-09T10:20:05",
+                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                      "status_code": 400,
+                      "message": "Pickup validation failed",
+                      "data": {
+                        "booking_id": "PG000104512",
+                        "errors": [
+                          {
+                            "field": "pickup_date",
+                            "code": "PICKUP_DATE_HOLIDAY",
+                            "message": "pickup_date: Pickup date cannot be a holiday."
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "malformed-json": {
+                    "summary": "Malformed JSON",
+                    "value": {
+                      "timestamp": "2026-12-09T10:20:05",
+                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                      "status_code": 400,
+                      "message": "Invalid JSON format. Please check your request body and try again.",
+                      "data": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderErrorResponse"
+                },
+                "examples": {
+                  "missing-or-unreadable-bearer-token": {
+                    "summary": "Missing or unreadable Bearer token",
+                    "value": {
+                      "timestamp": "2026-12-09T10:20:05",
+                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                      "status_code": 401,
+                      "message": "Invalid Bearer token: could not extract username",
+                      "data": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderErrorResponse"
+                },
+                "examples": {
+                  "customer-client-not-permitted": {
+                    "summary": "Customer client not permitted",
+                    "value": {
+                      "timestamp": "2026-12-09T10:20:05",
+                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                      "status_code": 403,
+                      "message": "Access denied for the supplied customer client ID.",
+                      "data": {
+                        "errors": [
+                          {
+                            "field": "Customer-Client-Id",
+                            "code": "CUSTOMER_CLIENT_NOT_PERMITTED",
+                            "message": "Access denied for the supplied customer client ID."
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderErrorResponse"
+                },
+                "examples": {
+                  "booking-not-found": {
+                    "summary": "Booking not found",
+                    "value": {
+                      "timestamp": "2026-12-09T10:20:05",
+                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                      "status_code": 404,
+                      "message": "No order was found for this booking ID.",
+                      "data": {
+                        "errors": [
+                          {
+                            "field": "booking_id",
+                            "code": "BOOKING_NOT_FOUND",
+                            "message": "No order was found for this booking ID."
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderErrorResponse"
+                },
+                "examples": {
+                  "pickup-already-requested": {
+                    "summary": "Pickup already requested",
+                    "value": {
+                      "timestamp": "2026-12-09T10:20:05",
+                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                      "status_code": 409,
+                      "message": "A pickup was already requested for this booking.",
+                      "data": {
+                        "errors": [
+                          {
+                            "field": "booking_id",
+                            "code": "PICKUP_ALREADY_REQUESTED",
+                            "message": "A pickup was already requested for this booking."
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "idempotency-key-reused-with-a-different-request": {
+                    "summary": "Idempotency-Key reused with a different request",
+                    "value": {
+                      "timestamp": "2026-12-09T10:20:05",
+                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                      "status_code": 409,
+                      "message": "This Idempotency-Key was already used with a different request body.",
+                      "data": {
+                        "errors": [
+                          {
+                            "field": "Idempotency-Key",
+                            "code": "IDEMPOTENCY_KEY_REUSED",
+                            "message": "This Idempotency-Key was already used with a different request body."
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderErrorResponse"
+                },
+                "examples": {
+                  "internal-server-error": {
+                    "summary": "Internal server error",
+                    "value": {
+                      "timestamp": "2026-12-09T10:20:05",
+                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                      "status_code": 500,
+                      "message": "An unexpected error occurred. Quote the request_id when you contact support.",
+                      "data": {
+                        "errors": [
+                          {
+                            "field": "",
+                            "code": "INTERNAL_ERROR",
+                            "message": "An unexpected error occurred. Quote the request_id when you contact support."
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderErrorResponse"
+                },
+                "examples": {
+                  "service-unavailable": {
+                    "summary": "Service unavailable",
+                    "value": {
+                      "timestamp": "2026-12-09T10:20:05",
+                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
+                      "status_code": 503,
+                      "message": "The service is temporarily unavailable. Retry with an increasing delay.",
+                      "data": {
+                        "errors": [
+                          {
+                            "field": "",
+                            "code": "SERVICE_UNAVAILABLE",
+                            "message": "The service is temporarily unavailable. Retry with an increasing delay."
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/labels": {
       "post": {
         "tags": [
           "Create Order"
         ],
         "summary": "Create an Order and Label",
         "operationId": "createAnOrderAndLabel",
-        "description": "Create one order for a carrier and get its shipping label in the same response. The order is created for the customer named in the `Customer-Client-Id` header.\n\n## Request\n\n### Headers\n\n| Header | Required | Value | Description |\n| --- | --- | --- | --- |\n| `Authorization` | Yes | `Bearer {access_token}` | Access token from **Authentication > Generate Token**. |\n| `Customer-Client-Id` | Yes | Customer client ID | The customer client the order is created for. |\n| `Idempotency-Key` | No | UUID | Makes the call safe to retry. Send the same key only when you repeat the identical request. |\n| `Content-Type` | Yes | `application/json` | The body is JSON. |\n\n### Query parameters\n\n| Parameter | Required | Description |\n| --- | --- | --- |\n| `format` | No | Send `BASE64` to also receive the label as a Base64 string in `data.label.base64`. Without it, `base64` is `null` and you download the PDF from `data.label.url`. |\n\n## Request body\n\nSend **one JSON object**. An array is rejected.\n\n| Field | Type | Required | Rules |\n| --- | --- | --- | --- |\n| `carrier_code` | string | No | The carrier that delivers the order, for example `YTO`. Send it to choose a specific carrier. |\n| `reference` | string | Recommended | Your own reference. It is returned in the response and in every error. |\n| `tracking_number` | string | No | Letters and digits only. It must be unique. The tracking number is returned in `data.tracking_number`. Use it to request a pickup. |\n| `origin` | object | Yes | Sender contact and address. |\n| `destination` | object | Yes | Recipient contact and address. |\n| `parcel` | object | Yes | One parcel per order. |\n| `additional` | object | No | Optional extras. Omitted or null flags mean not enabled. |\n| `origin.business_name` | string | No | Maximum 100 characters. Letters, spaces, period, comma, apostrophe and hyphen only. Empty or null is allowed. Whitespace only is rejected. |\n| `origin.first_name` | string | Yes | 2 to 100 characters. Letters, spaces, apostrophe, hyphen and parentheses only. |\n| `origin.last_name` | string | Yes | 2 to 100 characters. Letters, spaces, apostrophe, hyphen and parentheses only. |\n| `origin.email` | string | No | Valid email, maximum 100 characters. |\n| `origin.phone` | string | No | Optional leading `+`, then 10 to 20 digits, spaces, hyphens or parentheses. |\n| `destination.business_name` | string | No | Same rules as `origin.business_name`. |\n| `destination.first_name` | string | Yes | Same rules as `origin.first_name`. |\n| `destination.last_name` | string | Yes | Same rules as `origin.last_name`. |\n| `destination.email` | string | Yes | Valid email, maximum 100 characters. |\n| `destination.phone` | string | Yes | Same rules as `origin.phone`. |\n| `*.address.line1` | string | Yes | Street address. |\n| `*.address.line2` | string | No | Optional address line. |\n| `*.address.suburb` | string | Yes | Suburb. |\n| `*.address.state` | string | Yes | One of NSW, VIC, QLD, WA, SA, TAS, NT, ACT. |\n| `*.address.postcode` | string | Yes | 4 to 6 digits. For Australian addresses use the real four-digit postcode and keep leading zeroes. |\n| `*.address.country` | string | Yes | Exactly `AU`, in uppercase. |\n| `parcel.weight_kg` | number | Yes | Actual weight in kilograms. Greater than 0. Send a number, not a string. |\n| `parcel.length_cm` | number | Yes | Length in centimetres. Greater than 0. |\n| `parcel.width_cm` | number | Yes | Width in centimetres. Greater than 0. |\n| `parcel.height_cm` | number | Yes | Height in centimetres. Greater than 0. |\n| `parcel.value_aud` | number | Conditional | Declared value in AUD. Required and greater than 0 when `additional.parcel_protection` is `true`. |\n| `parcel.content_type` | string | Yes | One of the content types below, in uppercase. |\n| `additional.signature_on_delivery` | boolean | No | Ask for a signature on delivery. Default `false`. |\n| `additional.parcel_protection` | boolean | No | Add parcel protection. Needs `parcel.value_aud`. Default `false`. |\n\n### Weight limit\n\nThe order is accepted only when its applicable weight is 22 kg or less. The applicable weight is the greater of the actual weight and the cubic weight.\n\n```\nCubic weight (kg) = length (m) x width (m) x height (m) x 250\nApplicable weight (kg) = MAX(actual weight, cubic weight)\n```\n\nEach dimension is converted to metres and rounded to four decimal places before it is multiplied. A 5 kg parcel that is 60 x 50 x 40 cm has a cubic weight of 30 kg, so it is rejected.\n\n### Content types\n\n| Value | Description |\n| --- | --- |\n| `DOCUMENTS` | Documents |\n| `CLOTHING_APPAREL` | Clothing and apparel |\n| `BOOKS_STATIONERY` | Books and stationery |\n| `HEALTH_BEAUTY` | Health and beauty products |\n| `TOYS_GAMES` | Toys and games |\n| `FOOD_PERISHABLES` | Food and perishable items |\n| `HOMEWARES` | Homewares |\n| `JEWELLERY_ACCESSORIES` | Jewellery and accessories |\n| `AUTOMOTIVE_PARTS` | Automotive parts |\n| `ELECTRONICS` | Electronics |\n| `OTHER` | Other contents |\n\n## Response\n\nOn success the API returns HTTP `201` with the booking, the price and the label. Every response has a `request_id`. Quote it when you contact support.\n\n| Field | Meaning |\n| --- | --- |\n| `data.booking_id` | The booking ID. Use it to request a pickup. |\n| `data.reference` | Your reference. |\n| `data.tracking_number` | The tracking number. |\n| `data.carrier` | The carrier code. |\n| `data.parcel.applicable_weight_kg` | The weight used for pricing. |\n| `data.price.base_rate` | Base rate before add-ons and surcharges. |\n| `data.price.addons[]` | Each add-on you asked for, with its `code`, `name` and `amount`. |\n| `data.price.surcharges[]` | Fuel surcharge and GST. GST includes the add-ons. |\n| `data.price.total` | Total price in AUD. |\n| `data.label.format` / `size` | Label format and size, for example `PDF` and `4x6`. |\n| `data.label.url` | Link to download the label. |\n| `data.label.base64` | The label as Base64. `null` unless you send `format=BASE64`. |\n\n### Add-ons\n\nIf you ask for an add-on that is not available for the carrier, lane or value, the order is **not** created without it. The API returns `422` with `SIGNATURE_ON_DELIVERY_NOT_AVAILABLE` or `PARCEL_PROTECTION_NOT_AVAILABLE`.\n\n## Errors\n\nEvery error uses the same envelope. Check the HTTP status first, then read `data.errors[]`. Each error has a `field`, a machine-readable `code` and a `message`. Show the `message` to a person and branch on the `code` in your code. Do not rely on the order of errors.\n\n| HTTP | When |\n| --- | --- |\n| 400 | The request is not valid. All field errors are returned together. Fix them and send the request again. |\n| 401 | The Bearer token is missing, expired or unreadable. |\n| 403 | Your client is not allowed to act for the `Customer-Client-Id`. |\n| 409 | The `Idempotency-Key` was used with a different request, or the tracking number already exists. |\n| 422 | The request is valid, but an add-on or the carrier is not available for this order. |\n| 500 / 503 | A server error. Retry with an increasing delay, and quote the `request_id` if it continues. |\n\nThe examples on the right show the main responses. The Postman collection has an example for every validation rule.",
+        "description": "Create one order for a carrier and get its shipping label in the same response. The order is created for the customer named in the `Customer-Client-Id` header.\n\n## Request\n\n### Headers\n\n| Header | Required | Value | Description |\n| --- | --- | --- | --- |\n| `Authorization` | Yes | `Bearer {access_token}` | Access token from **Authentication > Generate Token**. |\n| `Customer-Client-Id` | Yes | Customer client ID | The customer client the order is created for. |\n| `Idempotency-Key` | No | UUID | Makes the call safe to retry. Send the same key only when you repeat the identical request. Up to 128 characters. |\n| `Content-Type` | Yes | `application/json` | The body is JSON. |\n\n### Query parameters\n\n| Parameter | Required | Description |\n| --- | --- | --- |\n| `format` | No | Send `BASE64` to also receive the label as a Base64 string in `data.label.base64`. Without it, `base64` is `null` and you download the PDF from `data.label.url`. |\n\n## Request body\n\nSend **one JSON object**. An array is rejected.\n\n| Field | Type | Required | Rules |\n| --- | --- | --- | --- |\n| `carrier_code` | string | No | The carrier that delivers the order, for example `YTO`. Send it to choose a specific carrier. |\n| `reference` | string | Recommended | Your own reference, up to 100 characters. It is returned in the response and in every error. |\n| `tracking_number` | string | No | Letters and digits only. It must be unique. The tracking number is returned in `data.tracking_number`. Use it to request a pickup. |\n| `origin` | object | Yes | Sender contact and address. |\n| `destination` | object | Yes | Recipient contact and address. |\n| `parcel` | object | Yes | One parcel per order. |\n| `additional` | object | No | Optional extras. Omitted or null flags mean not enabled. |\n| `origin.business_name` | string | No | Maximum 100 characters. Letters, spaces, period, comma, apostrophe and hyphen only. Empty or null is allowed. Whitespace only is rejected. |\n| `origin.first_name` | string | Yes | 2 to 100 characters. Letters, spaces, apostrophe, hyphen and parentheses only. |\n| `origin.last_name` | string | Yes | 2 to 100 characters. Letters, spaces, apostrophe, hyphen and parentheses only. |\n| `origin.email` | string | No | Valid email, maximum 100 characters. |\n| `origin.phone` | string | No | Optional leading `+`, then 10 to 20 digits, spaces, hyphens or parentheses. |\n| `destination.business_name` | string | No | Same rules as `origin.business_name`. |\n| `destination.first_name` | string | Yes | Same rules as `origin.first_name`. |\n| `destination.last_name` | string | Yes | Same rules as `origin.last_name`. |\n| `destination.email` | string | Yes | Valid email, maximum 100 characters. |\n| `destination.phone` | string | Yes | Same rules as `origin.phone`. |\n| `*.address.line1` | string | Yes | Street address. |\n| `*.address.line2` | string | No | Optional address line. |\n| `*.address.suburb` | string | Yes | Suburb. |\n| `*.address.state` | string | Yes | One of NSW, VIC, QLD, WA, SA, TAS, NT, ACT. |\n| `*.address.postcode` | string | Yes | 4 to 6 digits. For Australian addresses use the real four-digit postcode and keep leading zeroes. |\n| `*.address.country` | string | Yes | Exactly `AU`, in uppercase. |\n| `parcel.weight_kg` | number | Yes | Actual weight in kilograms. Greater than 0. Send a number, not a string. |\n| `parcel.length_cm` | number | Yes | Length in centimetres. Greater than 0. |\n| `parcel.width_cm` | number | Yes | Width in centimetres. Greater than 0. |\n| `parcel.height_cm` | number | Yes | Height in centimetres. Greater than 0. |\n| `parcel.value_aud` | number | Conditional | Declared value in AUD. Required and greater than 0 when `additional.parcel_protection` is `true`. |\n| `parcel.content_type` | string | Yes | One of the content types below, in uppercase. |\n| `additional.signature_on_delivery` | boolean | No | Ask for a signature on delivery. Default `false`. |\n| `additional.parcel_protection` | boolean | No | Add parcel protection. Needs `parcel.value_aud`. Default `false`. |\n\n### Weight limit\n\nThe order is accepted only when its applicable weight is 22 kg or less. The applicable weight is the greater of the actual weight and the cubic weight.\n\n```\nCubic weight (kg) = length (m) x width (m) x height (m) x 250\nApplicable weight (kg) = MAX(actual weight, cubic weight)\n```\n\nEach dimension is converted to metres and rounded to four decimal places before it is multiplied. A 5 kg parcel that is 60 x 50 x 40 cm has a cubic weight of 30 kg, so it is rejected.\n\n### Content types\n\n| Value | Description |\n| --- | --- |\n| `DOCUMENTS` | Documents |\n| `CLOTHING_APPAREL` | Clothing and apparel |\n| `BOOKS_STATIONERY` | Books and stationery |\n| `HEALTH_BEAUTY` | Health and beauty products |\n| `TOYS_GAMES` | Toys and games |\n| `FOOD_PERISHABLES` | Food and perishable items |\n| `HOMEWARES` | Homewares |\n| `JEWELLERY_ACCESSORIES` | Jewellery and accessories |\n| `AUTOMOTIVE_PARTS` | Automotive parts |\n| `ELECTRONICS` | Electronics |\n| `OTHER` | Other contents |\n\n## Response\n\nOn success the API returns HTTP `201` with the booking, the price and the label. Every response has a `request_id`. Quote it when you contact support.\n\n| Field | Meaning |\n| --- | --- |\n| `data.booking_id` | The booking ID. Use it to request a pickup. |\n| `data.reference` | Your reference. |\n| `data.tracking_number` | The tracking number. |\n| `data.carrier` | The carrier code. |\n| `data.parcel.applicable_weight_kg` | The weight used for pricing. |\n| `data.price.base_rate` | Base rate before add-ons and surcharges. |\n| `data.price.addons[]` | Each add-on you asked for, with its `code`, `name` and `amount`. |\n| `data.price.surcharges[]` | Fuel surcharge and GST. GST includes the add-ons. |\n| `data.price.total` | Total price in AUD. |\n| `data.label.format` / `size` | Label format and size, for example `PDF` and `4x6`. |\n| `data.label.url` | Link to download the label. |\n| `data.label.base64` | The label as Base64. `null` unless you send `format=BASE64`. |\n\n### Add-ons\n\nIf you ask for an add-on that is not available for the carrier, lane or value, the order is **not** created without it. The API returns `422` with `SIGNATURE_ON_DELIVERY_NOT_AVAILABLE` or `PARCEL_PROTECTION_NOT_AVAILABLE`.\n\n## Errors\n\nEvery error uses the same envelope. Check the HTTP status first, then read `data.errors[]`. Each error has a `field`, a machine-readable `code` and a `message`. Show the `message` to a person and branch on the `code` in your code. Do not rely on the order of errors.\n\n| HTTP | When |\n| --- | --- |\n| 400 | The request is not valid. All field errors are returned together. Fix them and send the request again. |\n| 401 | The Bearer token is missing, expired or unreadable. |\n| 403 | Your client is not allowed to act for the `Customer-Client-Id`. |\n| 409 | The `Idempotency-Key` was used with a different request, or the tracking number already exists. |\n| 422 | The request is valid, but an add-on or the carrier is not available for this order. |\n| 500 / 503 | A server error. Retry with an increasing delay, and quote the `request_id` if it continues. |\n\nThe examples on the right show the main responses. The Postman collection has an example for every validation rule.",
         "parameters": [
           {
             "name": "format",
@@ -8877,623 +9494,6 @@
                             "field": "",
                             "code": "INTERNAL_ERROR",
                             "message": "An unexpected error occurred. Quote the request_id when you contact support."
-                          }
-                        ]
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/pickups": {
-      "post": {
-        "tags": [
-          "Create Order"
-        ],
-        "summary": "Create Pickup Request",
-        "operationId": "createPickupRequest",
-        "description": "Request a pickup for an order you already created with **Create an Order and Label**. The carrier collects the parcel from the order's origin address on the date you choose.\n\n## Request\n\n### Headers\n\n| Header | Required | Value | Description |\n| --- | --- | --- | --- |\n| `Authorization` | Yes | `Bearer {access_token}` | Access token from **Authentication > Generate Token**. |\n| `Customer-Client-Id` | Yes | Customer client ID | The customer client that owns the order. |\n| `Idempotency-Key` | No | UUID | Makes the call safe to retry. Send the same key only when you repeat the identical request. |\n| `Content-Type` | Yes | `application/json` | The body is JSON. |\n\n## Request body\n\n| Field | Type | Required | Rules |\n| --- | --- | --- | --- |\n| `booking_id` | string | Yes | The `data.booking_id` returned by **Create an Order and Label**. |\n| `tracking_number` | string | Yes | The order's tracking number. Letters and digits only. It must belong to the booking. |\n| `pickup_date` | string | Yes | A real date and time in ISO 8601 with an offset, for example `2026-12-15T00:00:00+11:00`. It cannot be in the past, on a weekend or on a holiday. |\n\n## Response\n\nOn success the API returns HTTP `201`.\n\n| Field | Meaning |\n| --- | --- |\n| `data.pickup_id` | The pickup ID. |\n| `data.booking_id` | The booking ID. |\n| `data.tracking_number` | The tracking number. |\n| `data.pickup_date` | The confirmed pickup date. |\n| `data.estimated_delivery_days` | The estimated number of days to deliver. |\n\n## Errors\n\nPickup errors use the same envelope and `data.errors[]` format as **Create an Order and Label**.\n\n| HTTP | When |\n| --- | --- |\n| 400 | A field is missing or wrong, or the tracking number does not belong to the booking. |\n| 401 | The Bearer token is missing, expired or unreadable. |\n| 403 | Your client is not allowed to act for the `Customer-Client-Id`. |\n| 404 | No order exists for the `booking_id`. |\n| 409 | A pickup was already requested for the booking, or the `Idempotency-Key` was used with a different request. |\n| 500 / 503 | A server error. Retry with an increasing delay, and quote the `request_id` if it continues. |",
-        "parameters": [
-          {
-            "name": "Customer-Client-Id",
-            "in": "header",
-            "required": true,
-            "description": "The customer client the request is made for.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "CUST-100045"
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": false,
-            "description": "A UUID that makes the call safe to retry. Send the same key only to repeat the identical request.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "example": "3f6c1d2e-8a4b-4c7d-9e10-2b3c4d5e6f70"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PickupRequest"
-              },
-              "examples": {
-                "pickup-requested": {
-                  "summary": "Pickup requested",
-                  "value": {
-                    "booking_id": "PG000104512",
-                    "tracking_number": "HB2T000100045",
-                    "pickup_date": "2026-12-15T00:00:00+11:00"
-                  }
-                },
-                "booking-id-missing": {
-                  "summary": "booking_id missing",
-                  "value": {
-                    "tracking_number": "HB2T000100045",
-                    "pickup_date": "2026-12-15T00:00:00+11:00"
-                  }
-                },
-                "tracking-number-missing": {
-                  "summary": "tracking_number missing",
-                  "value": {
-                    "booking_id": "PG000104512",
-                    "pickup_date": "2026-12-15T00:00:00+11:00"
-                  }
-                },
-                "tracking-number-invalid-characters": {
-                  "summary": "tracking_number invalid characters",
-                  "value": {
-                    "booking_id": "PG000104512",
-                    "tracking_number": "HB2-T0001",
-                    "pickup_date": "2026-12-15T00:00:00+11:00"
-                  }
-                },
-                "tracking-number-does-not-belong-to-the-booking": {
-                  "summary": "tracking_number does not belong to the booking",
-                  "value": {
-                    "booking_id": "PG000104512",
-                    "tracking_number": "HB2T999999999",
-                    "pickup_date": "2026-12-15T00:00:00+11:00"
-                  }
-                },
-                "pickup-date-missing": {
-                  "summary": "pickup_date missing",
-                  "value": {
-                    "booking_id": "PG000104512",
-                    "tracking_number": "HB2T000100045"
-                  }
-                },
-                "pickup-date-invalid-format": {
-                  "summary": "pickup_date invalid format",
-                  "value": {
-                    "booking_id": "PG000104512",
-                    "tracking_number": "HB2T000100045",
-                    "pickup_date": "15/12/2026"
-                  }
-                },
-                "pickup-date-impossible-date": {
-                  "summary": "pickup_date impossible date",
-                  "value": {
-                    "booking_id": "PG000104512",
-                    "tracking_number": "HB2T000100045",
-                    "pickup_date": "2026-02-30T00:00:00+11:00"
-                  }
-                },
-                "pickup-date-in-the-past": {
-                  "summary": "pickup_date in the past",
-                  "value": {
-                    "booking_id": "PG000104512",
-                    "tracking_number": "HB2T000100045",
-                    "pickup_date": "2026-12-01T00:00:00+11:00"
-                  }
-                },
-                "pickup-date-on-a-weekend": {
-                  "summary": "pickup_date on a weekend",
-                  "value": {
-                    "booking_id": "PG000104512",
-                    "tracking_number": "HB2T000100045",
-                    "pickup_date": "2026-12-19T00:00:00+11:00"
-                  }
-                },
-                "pickup-date-on-a-holiday": {
-                  "summary": "pickup_date on a holiday",
-                  "value": {
-                    "booking_id": "PG000104512",
-                    "tracking_number": "HB2T000100045",
-                    "pickup_date": "2026-12-25T00:00:00+11:00"
-                  }
-                },
-                "missing-or-unreadable-bearer-token": {
-                  "summary": "Missing or unreadable Bearer token",
-                  "value": {
-                    "booking_id": "PG000104512",
-                    "tracking_number": "HB2T000100045",
-                    "pickup_date": "2026-12-15T00:00:00+11:00"
-                  }
-                },
-                "customer-client-not-permitted": {
-                  "summary": "Customer client not permitted",
-                  "value": {
-                    "booking_id": "PG000104512",
-                    "tracking_number": "HB2T000100045",
-                    "pickup_date": "2026-12-15T00:00:00+11:00"
-                  }
-                },
-                "booking-not-found": {
-                  "summary": "Booking not found",
-                  "value": {
-                    "booking_id": "PG000000000",
-                    "tracking_number": "HB2T000100045",
-                    "pickup_date": "2026-12-15T00:00:00+11:00"
-                  }
-                },
-                "pickup-already-requested": {
-                  "summary": "Pickup already requested",
-                  "value": {
-                    "booking_id": "PG000104512",
-                    "tracking_number": "HB2T000100045",
-                    "pickup_date": "2026-12-15T00:00:00+11:00"
-                  }
-                },
-                "idempotency-key-reused-with-a-different-request": {
-                  "summary": "Idempotency-Key reused with a different request",
-                  "value": {
-                    "booking_id": "PG000104512",
-                    "tracking_number": "HB2T000100045",
-                    "pickup_date": "2026-12-15T00:00:00+11:00"
-                  }
-                },
-                "internal-server-error": {
-                  "summary": "Internal server error",
-                  "value": {
-                    "booking_id": "PG000104512",
-                    "tracking_number": "HB2T000100045",
-                    "pickup_date": "2026-12-15T00:00:00+11:00"
-                  }
-                },
-                "service-unavailable": {
-                  "summary": "Service unavailable",
-                  "value": {
-                    "booking_id": "PG000104512",
-                    "tracking_number": "HB2T000100045",
-                    "pickup_date": "2026-12-15T00:00:00+11:00"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PickupResponse"
-                },
-                "examples": {
-                  "pickup-requested": {
-                    "summary": "Pickup requested",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 201,
-                      "message": "Pickup requested",
-                      "data": {
-                        "pickup_id": "PU000000871",
-                        "booking_id": "PG000104512",
-                        "tracking_number": "HB2T000100045",
-                        "pickup_date": "2026-12-15T00:00:00+11:00",
-                        "estimated_delivery_days": 4
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderErrorResponse"
-                },
-                "examples": {
-                  "booking-id-missing": {
-                    "summary": "booking_id missing",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 400,
-                      "message": "Pickup validation failed",
-                      "data": {
-                        "errors": [
-                          {
-                            "field": "booking_id",
-                            "code": "BOOKING_ID_REQUIRED",
-                            "message": "booking_id: This field is required."
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  "tracking-number-missing": {
-                    "summary": "tracking_number missing",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 400,
-                      "message": "Pickup validation failed",
-                      "data": {
-                        "booking_id": "PG000104512",
-                        "errors": [
-                          {
-                            "field": "tracking_number",
-                            "code": "TRACKING_NUMBER_REQUIRED",
-                            "message": "tracking_number: This field is required."
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  "tracking-number-invalid-characters": {
-                    "summary": "tracking_number invalid characters",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 400,
-                      "message": "Pickup validation failed",
-                      "data": {
-                        "booking_id": "PG000104512",
-                        "errors": [
-                          {
-                            "field": "tracking_number",
-                            "code": "INVALID_TRACKING_NUMBER_FORMAT",
-                            "message": "tracking_number: Only letters and digits are allowed."
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  "tracking-number-does-not-belong-to-the-booking": {
-                    "summary": "tracking_number does not belong to the booking",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 400,
-                      "message": "Pickup validation failed",
-                      "data": {
-                        "booking_id": "PG000104512",
-                        "errors": [
-                          {
-                            "field": "tracking_number",
-                            "code": "TRACKING_NUMBER_MISMATCH",
-                            "message": "tracking_number: This tracking number does not belong to the booking."
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  "pickup-date-missing": {
-                    "summary": "pickup_date missing",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 400,
-                      "message": "Pickup validation failed",
-                      "data": {
-                        "booking_id": "PG000104512",
-                        "errors": [
-                          {
-                            "field": "pickup_date",
-                            "code": "PICKUP_DATE_REQUIRED",
-                            "message": "pickup_date: This field is required."
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  "pickup-date-invalid-format": {
-                    "summary": "pickup_date invalid format",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 400,
-                      "message": "Pickup validation failed",
-                      "data": {
-                        "booking_id": "PG000104512",
-                        "errors": [
-                          {
-                            "field": "pickup_date",
-                            "code": "INVALID_PICKUP_DATE_FORMAT",
-                            "message": "pickup_date: Invalid date format. Expected format is YYYY-MM-DDThh:mm:ss+hh:mm."
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  "pickup-date-impossible-date": {
-                    "summary": "pickup_date impossible date",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 400,
-                      "message": "Pickup validation failed",
-                      "data": {
-                        "booking_id": "PG000104512",
-                        "errors": [
-                          {
-                            "field": "pickup_date",
-                            "code": "INVALID_PICKUP_DATE_FORMAT",
-                            "message": "pickup_date: Invalid date format. Expected format is YYYY-MM-DDThh:mm:ss+hh:mm."
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  "pickup-date-in-the-past": {
-                    "summary": "pickup_date in the past",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 400,
-                      "message": "Pickup validation failed",
-                      "data": {
-                        "booking_id": "PG000104512",
-                        "errors": [
-                          {
-                            "field": "pickup_date",
-                            "code": "PICKUP_DATE_IN_PAST",
-                            "message": "pickup_date: Your preferred pickup date is in the past. Use a future date to move forward."
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  "pickup-date-on-a-weekend": {
-                    "summary": "pickup_date on a weekend",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 400,
-                      "message": "Pickup validation failed",
-                      "data": {
-                        "booking_id": "PG000104512",
-                        "errors": [
-                          {
-                            "field": "pickup_date",
-                            "code": "PICKUP_DATE_WEEKEND",
-                            "message": "pickup_date: Pickup date cannot be a weekend."
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  "pickup-date-on-a-holiday": {
-                    "summary": "pickup_date on a holiday",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 400,
-                      "message": "Pickup validation failed",
-                      "data": {
-                        "booking_id": "PG000104512",
-                        "errors": [
-                          {
-                            "field": "pickup_date",
-                            "code": "PICKUP_DATE_HOLIDAY",
-                            "message": "pickup_date: Pickup date cannot be a holiday."
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  "malformed-json": {
-                    "summary": "Malformed JSON",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 400,
-                      "message": "Invalid JSON format. Please check your request body and try again.",
-                      "data": null
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderErrorResponse"
-                },
-                "examples": {
-                  "missing-or-unreadable-bearer-token": {
-                    "summary": "Missing or unreadable Bearer token",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 401,
-                      "message": "Invalid Bearer token: could not extract username",
-                      "data": null
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderErrorResponse"
-                },
-                "examples": {
-                  "customer-client-not-permitted": {
-                    "summary": "Customer client not permitted",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 403,
-                      "message": "Access denied for the supplied customer client ID.",
-                      "data": {
-                        "errors": [
-                          {
-                            "field": "Customer-Client-Id",
-                            "code": "CUSTOMER_CLIENT_NOT_PERMITTED",
-                            "message": "Access denied for the supplied customer client ID."
-                          }
-                        ]
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderErrorResponse"
-                },
-                "examples": {
-                  "booking-not-found": {
-                    "summary": "Booking not found",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 404,
-                      "message": "No order was found for this booking ID.",
-                      "data": {
-                        "errors": [
-                          {
-                            "field": "booking_id",
-                            "code": "BOOKING_NOT_FOUND",
-                            "message": "No order was found for this booking ID."
-                          }
-                        ]
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderErrorResponse"
-                },
-                "examples": {
-                  "pickup-already-requested": {
-                    "summary": "Pickup already requested",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 409,
-                      "message": "A pickup was already requested for this booking.",
-                      "data": {
-                        "errors": [
-                          {
-                            "field": "booking_id",
-                            "code": "PICKUP_ALREADY_REQUESTED",
-                            "message": "A pickup was already requested for this booking."
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  "idempotency-key-reused-with-a-different-request": {
-                    "summary": "Idempotency-Key reused with a different request",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 409,
-                      "message": "This Idempotency-Key was already used with a different request body.",
-                      "data": {
-                        "errors": [
-                          {
-                            "field": "Idempotency-Key",
-                            "code": "IDEMPOTENCY_KEY_REUSED",
-                            "message": "This Idempotency-Key was already used with a different request body."
-                          }
-                        ]
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderErrorResponse"
-                },
-                "examples": {
-                  "internal-server-error": {
-                    "summary": "Internal server error",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 500,
-                      "message": "An unexpected error occurred. Quote the request_id when you contact support.",
-                      "data": {
-                        "errors": [
-                          {
-                            "field": "",
-                            "code": "INTERNAL_ERROR",
-                            "message": "An unexpected error occurred. Quote the request_id when you contact support."
-                          }
-                        ]
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Service unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderErrorResponse"
-                },
-                "examples": {
-                  "service-unavailable": {
-                    "summary": "Service unavailable",
-                    "value": {
-                      "timestamp": "2026-12-09T10:20:05",
-                      "request_id": "9d2e4f10-7c3b-4a8e-b1d2-3e4f5a6b7c80",
-                      "status_code": 503,
-                      "message": "The service is temporarily unavailable. Retry with an increasing delay.",
-                      "data": {
-                        "errors": [
-                          {
-                            "field": "",
-                            "code": "SERVICE_UNAVAILABLE",
-                            "message": "The service is temporarily unavailable. Retry with an increasing delay."
                           }
                         ]
                       }

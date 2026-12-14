@@ -111,6 +111,11 @@ def order_cases():
         [verr("carrier_code", "INVALID_CARRIER_CODE", "Invalid value. Please provide a supported carrier code.")])
     add("Order", "tracking_number invalid characters", lambda b: setp(b, "tracking_number", "HB2-T0001"),
         [verr("tracking_number", "INVALID_TRACKING_NUMBER_FORMAT", "Only letters and digits are allowed.")])
+    long_ref = "HB2-ORD-" + "0" * 93  # 101 characters
+    cases.append({"group": "Order", "name": "reference too long", "http": 400,
+                  "mutate": lambda b: setp(b, "reference", long_ref),
+                  "response": order_failure([verr("reference", "REFERENCE_TOO_LONG", "Maximum length is 100 characters.")],
+                                            ref=long_ref[:100])})
     add("Order", "origin missing", lambda b: dropp(b, "origin"),
         [verr("origin", "ORIGIN_REQUIRED", "", "Origin details is required")])
     add("Order", "destination missing", lambda b: dropp(b, "destination"),
@@ -254,15 +259,18 @@ def order_other_errors():
     """(http, name, note, mutate, headers_override, query_override, response)"""
     out = []
 
-    def add(http, name, response, mutate=None, drop_header=None, query=None, note=""):
+    def add(http, name, response, mutate=None, drop_header=None, query=None, note="", set_header=None):
         out.append(dict(http=http, name=name, response=response, mutate=mutate, drop_header=drop_header,
-                        query=query, note=note))
+                        query=query, note=note, set_header=set_header))
 
     add(400, "format not supported", simple_error(400, "format: Invalid value. Accepted value is BASE64.", "INVALID_FORMAT", "format"),
         query={"format": "PNG"})
     add(400, "Customer-Client-Id header missing",
         simple_error(400, "Customer-Client-Id header is required.", "CUSTOMER_CLIENT_ID_REQUIRED", "Customer-Client-Id"),
         drop_header="Customer-Client-Id")
+    add(400, "Idempotency-Key too long",
+        simple_error(400, "Idempotency-Key must be at most 128 characters.", "INVALID_IDEMPOTENCY_KEY", "Idempotency-Key"),
+        set_header={"Idempotency-Key": "k" * 129}, note="The Idempotency-Key is longer than 128 characters.")
     add(400, "Malformed JSON",
         envelope(400, "Invalid JSON format. Please check your request body and try again.", None),
         note="The request body is not valid JSON.")
@@ -396,7 +404,7 @@ ORDER_DESC = f"""Create one order for a carrier and get its shipping label in th
 
 ## Request
 
-`POST /v1/orders[?format=BASE64]`
+`POST /v1/labels[?format=BASE64]`
 
 ### Headers
 
@@ -404,7 +412,7 @@ ORDER_DESC = f"""Create one order for a carrier and get its shipping label in th
 | --- | --- | --- | --- |
 | `Authorization` | Yes | `Bearer {{access_token}}` | Access token from **Authentication > Generate Token**. |
 | `Customer-Client-Id` | Yes | Customer client ID | The customer client the order is created for. |
-| `Idempotency-Key` | No | UUID | Makes the call safe to retry. Send the same key only when you repeat the identical request. |
+| `Idempotency-Key` | No | UUID | Makes the call safe to retry. Send the same key only when you repeat the identical request. Up to 128 characters. |
 | `Content-Type` | Yes | `application/json` | The body is JSON. |
 
 ### Query parameters
@@ -420,7 +428,7 @@ Send **one JSON object**. An array is rejected.
 | Field | Type | Required | Rules |
 | --- | --- | --- | --- |
 | `carrier_code` | string | No | The carrier that delivers the order, for example `YTO`. Send it to choose a specific carrier. |
-| `reference` | string | Recommended | Your own reference. It is returned in the response and in every error. |
+| `reference` | string | Recommended | Your own reference, up to 100 characters. It is returned in the response and in every error. |
 | `tracking_number` | string | No | Letters and digits only. It must be unique. The tracking number is returned in `data.tracking_number`. Use it to request a pickup. |
 | `origin` | object | Yes | Sender contact and address. |
 | `destination` | object | Yes | Recipient contact and address. |
@@ -585,7 +593,7 @@ Create an Order and Label saves `order_booking_id` and `order_tracking_number` i
 | Request | Method and path | Purpose |
 | --- | --- | --- |
 | Generate Token | `POST /v2/oauth/token` | Get a Bearer token. |
-| Create an Order and Label | `POST /v1/orders` | Create an order and get its label. |
+| Create an Order and Label | `POST /v1/labels` | Create an order and get its label. |
 | Create Pickup Request | `POST /v1/pickups` | Book a pickup for the order. |
 
 Every request has saved example responses: successful results, every validation error, and the 401, 403, 404, 409, 422, 500 and 503 responses.

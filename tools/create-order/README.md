@@ -18,7 +18,7 @@ It rewrites only the Create Order parts of:
 - `postman/parcelpoint-go-api.postman_collection.json` (the "Create Order" folder and its variables)
 - `postman/parcelpoint-go-create-order.postman_collection.json` (the separate collection)
 - `postman/parcelpoint-go-api.postman_environment.json` (adds the order variables if missing)
-- `fern/openapi.json` (the `/v1/orders` and `/v1/pickups` paths, the "Create Order" tag and the `Order*` and `Pickup*` schemas)
+- `fern/openapi.json` (the `/v1/labels` and `/v1/pickups` paths, the "Create Order" tag and the `Order*` and `Pickup*` schemas)
 
 Then check the result:
 
