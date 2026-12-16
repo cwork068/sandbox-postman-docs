@@ -45,7 +45,7 @@ A token lasts one hour. When requests start returning `401`, run **Generate Toke
 | `recipient_parcelpoint_id` | The PARCELPOINT ID of the recipient location. Used by **Create Shipments**. |
 | `pickup_date` | A date as `YYYY-MM-DD`. Used by the home-pickup examples. |
 | `tracking_number` | A tracking number from **Create Shipments**. Used by **Get Shipment Label** and **Track a Shipment**. |
-| `customer_client_id` | The customer client the order is made for. Sent as the `Customer-Client-Id` header by **Create Order** and **Create Pickup Request**. |
+| `customer_client_id` | The customer client the order is made for. Sent as the `Customer-Client-Id` header by **Create Shipments**, **Create Order** and **Create Pickup Request**. |
 | `order_reference` | Your reference for the order. Used by **Create Order**. |
 | `order_tracking_number` | The tracking number for the order. Letters and digits only. It must be unique, so change it for each new order. **Create Order** saves it, and **Create Pickup Request** uses it. |
 | `order_booking_id` | Leave empty. **Create Order** fills it in, and **Create Pickup Request** uses it. |

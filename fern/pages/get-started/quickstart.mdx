@@ -75,6 +75,7 @@ Send a JSON array, even for a single shipment. This example books a PARCELPOINT 
 ```bash title="cURL"
 curl -X POST "BASE_URL/v1/shipments" \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+  -H "Customer-Client-Id: YOUR_CUSTOMER_CLIENT_ID" \
   -H "Content-Type: application/json" \
   -d '[{
     "product_type": "PP2PP",
@@ -116,7 +117,11 @@ const shipments = [{
 
 const res = await fetch("BASE_URL/v1/shipments", {
   method: "POST",
-  headers: { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json" },
+  headers: {
+    Authorization: `Bearer ${access_token}`,
+    "Customer-Client-Id": "YOUR_CUSTOMER_CLIENT_ID",
+    "Content-Type": "application/json",
+  },
   body: JSON.stringify(shipments),
 });
 const result = await res.json();
@@ -143,7 +148,10 @@ shipments = [{
 
 res = requests.post(
     "BASE_URL/v1/shipments",
-    headers={"Authorization": f"Bearer {access_token}"},
+    headers={
+        "Authorization": f"Bearer {access_token}",
+        "Customer-Client-Id": "YOUR_CUSTOMER_CLIENT_ID",
+    },
     json=shipments,
 )
 result = res.json()
@@ -164,11 +172,14 @@ String body = """
 HttpRequest request = HttpRequest.newBuilder()
     .uri(URI.create("BASE_URL/v1/shipments"))
     .header("Authorization", "Bearer " + accessToken)
+    .header("Customer-Client-Id", "YOUR_CUSTOMER_CLIENT_ID")
     .header("Content-Type", "application/json")
     .POST(HttpRequest.BodyPublishers.ofString(body))
     .build();
 ```
 </CodeBlocks>
+
+`Customer-Client-Id` is the customer the shipment is booked for. With partner credentials, use one of your customers. With customer credentials, use your own customer client ID. See [Create a shipment](/create-a-shipment).
 
 A successful response lists each booked shipment under `data.shipments.created`. Keep its `tracking_number`.
 

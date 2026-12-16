@@ -6,6 +6,35 @@ slug: create-a-shipment
 
 `POST /v1/shipments` books shipments. It needs a token with the `shipping.shipment.create` scope.
 
+## Headers
+
+| Header | Required | Value |
+| --- | --- | --- |
+| `Authorization` | Yes | `Bearer {access_token}` with the `shipping.shipment.create` scope. |
+| `Customer-Client-Id` | Yes | The customer client the shipments are booked for. |
+| `Content-Type` | Yes | `application/json` |
+
+### Customer client and credentials
+
+You can sign in two ways. The `Customer-Client-Id` rule depends on which one you use.
+
+| You sign in with | `Customer-Client-Id` must be |
+| --- | --- |
+| Partner credentials | The ID of one of your customers. |
+| Customer credentials | Your own customer client ID. |
+
+If the header is missing, the API returns `400`. If the customer does not belong to your partner account, or the ID is not your own, the API returns `403`. No shipments are created in either case.
+
+```json
+{
+  "timestamp": "2026-09-23T10:00:00",
+  "request_id": "example-request-001",
+  "status_code": 403,
+  "message": "Access denied for the supplied customer client ID.",
+  "data": null
+}
+```
+
 ## Request body
 
 Send a JSON array, even for a single shipment. Each object is one shipment. A request accepts up to 50 shipments by default, and shipments of different delivery types can share a request. The maximum can vary with your configuration.
